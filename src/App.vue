@@ -1,8 +1,6 @@
 <template>
   <header class="navbar">
-    <RouterLink class="nav-brand" to="/">
-      <span class="brand-q">Q</span>uizzCo
-    </RouterLink>
+    <RouterLink class="nav-brand" to="/"> <span class="brand-q">Q</span>uizzCo </RouterLink>
     <nav class="nav-links">
       <RouterLink to="/">Play</RouterLink>
       <RouterLink v-if="user" to="/builder">Create Quiz</RouterLink>
@@ -10,7 +8,7 @@
         {{ isSuperAdmin ? 'Admin' : 'My Questions' }}
       </RouterLink>
     </nav>
-    <div class="nav-user" v-if="user">
+    <div v-if="user" class="nav-user">
       <span class="user-role-badge" :class="isSuperAdmin ? 'badge-admin' : 'badge-editor'">
         {{ isSuperAdmin ? 'Super Admin' : 'Editor' }}
       </span>
@@ -25,11 +23,21 @@
     </div>
   </header>
   <RouterView />
+  <Transition name="toast">
+    <div v-if="toast" class="toast-msg" :class="`toast-${toast.type}`" role="status">
+      <i
+        class="bi"
+        :class="toast.type === 'error' ? 'bi-exclamation-circle-fill' : 'bi-check-circle-fill'"
+      ></i>
+      {{ toast.message }}
+    </div>
+  </Transition>
 </template>
 
 <script setup>
 import { useRouter } from 'vue-router'
 import { user, isSuperAdmin, signOut } from './lib/auth'
+import { toast } from './lib/notify'
 
 const router = useRouter()
 
@@ -43,7 +51,7 @@ async function logout() {
 .navbar {
   height: 52px;
   background: #080c1e;
-  border-bottom: 1px solid rgba(245,197,24,.15);
+  border-bottom: 1px solid rgba(245, 197, 24, 0.15);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -57,12 +65,14 @@ async function logout() {
 .nav-brand {
   font-family: 'Bebas Neue', sans-serif;
   font-size: 1.6rem;
-  letter-spacing: .12em;
+  letter-spacing: 0.12em;
   color: #fff;
   text-decoration: none;
   flex-shrink: 0;
 }
-.brand-q { color: var(--gold); }
+.brand-q {
+  color: var(--gold);
+}
 
 .nav-links {
   display: flex;
@@ -73,35 +83,47 @@ async function logout() {
 .nav-links a {
   color: var(--muted);
   text-decoration: none;
-  font-size: .85rem;
+  font-size: 0.85rem;
   font-weight: 600;
-  letter-spacing: .04em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  transition: color .15s;
+  transition: color 0.15s;
 }
-.nav-links a:hover { color: #fff; }
-.nav-links a.router-link-active { color: var(--gold); }
+.nav-links a:hover {
+  color: #fff;
+}
+.nav-links a.router-link-active {
+  color: var(--gold);
+}
 
 .nav-user {
   display: flex;
   align-items: center;
-  gap: .75rem;
+  gap: 0.75rem;
   flex-shrink: 0;
 }
 
 .user-role-badge {
-  font-size: .68rem;
+  font-size: 0.68rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: .08em;
+  letter-spacing: 0.08em;
   border-radius: 20px;
   padding: 2px 8px;
 }
-.badge-admin  { background: rgba(245,197,24,.15); color: var(--gold); border: 1px solid rgba(245,197,24,.3); }
-.badge-editor { background: rgba(59,130,246,.12); color: var(--blue); border: 1px solid rgba(59,130,246,.25); }
+.badge-admin {
+  background: rgba(245, 197, 24, 0.15);
+  color: var(--gold);
+  border: 1px solid rgba(245, 197, 24, 0.3);
+}
+.badge-editor {
+  background: rgba(59, 130, 246, 0.12);
+  color: var(--blue);
+  border: 1px solid rgba(59, 130, 246, 0.25);
+}
 
 .user-email {
-  font-size: .78rem;
+  font-size: 0.78rem;
   color: var(--muted);
   max-width: 160px;
   overflow: hidden;
@@ -112,12 +134,12 @@ async function logout() {
 .nav-guest {
   display: flex;
   align-items: center;
-  gap: .5rem;
+  gap: 0.5rem;
   flex-shrink: 0;
 }
 
 .btn-sm {
-  padding: .3rem .7rem;
-  font-size: .78rem;
+  padding: 0.3rem 0.7rem;
+  font-size: 0.78rem;
 }
 </style>
