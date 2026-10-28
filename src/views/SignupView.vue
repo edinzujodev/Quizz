@@ -1,9 +1,7 @@
 <template>
   <div class="login-page">
     <div class="login-card">
-      <div class="login-brand">
-        <span class="brand-q">Q</span>uizzCo
-      </div>
+      <div class="login-brand"><span class="brand-q">Q</span>uizzCo</div>
       <p class="login-sub">Create an account</p>
 
       <form class="login-form" @submit.prevent="submit">
@@ -37,7 +35,8 @@
 
         <div v-if="done" class="success-msg">
           <i class="bi bi-check-circle-fill"></i>
-          Account created! Check your email to confirm, then <RouterLink to="/login">sign in</RouterLink>.
+          Account created! Check your email to confirm, then
+          <RouterLink to="/login">sign in</RouterLink>.
         </div>
 
         <button v-if="!done" type="submit" class="btn-gold submit-btn" :disabled="loading">
@@ -46,7 +45,9 @@
         </button>
       </form>
 
-      <p class="switch-link">Already have an account? <RouterLink to="/login">Sign in</RouterLink></p>
+      <p class="switch-link">
+        Already have an account? <RouterLink to="/login">Sign in</RouterLink>
+      </p>
     </div>
   </div>
 </template>
@@ -55,15 +56,15 @@
 import { ref } from 'vue'
 import { signUp } from '../lib/auth'
 
-const email    = ref('')
+const email = ref('')
 const password = ref('')
-const loading  = ref(false)
-const error    = ref('')
-const done     = ref(false)
+const loading = ref(false)
+const error = ref('')
+const done = ref(false)
 
 async function submit() {
   loading.value = true
-  error.value   = ''
+  error.value = ''
   try {
     await signUp(email.value, password.value)
     done.value = true
@@ -86,84 +87,103 @@ async function submit() {
 
 .login-card {
   background: #0d1230;
-  border: 1px solid rgba(255,255,255,.08);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 18px;
   padding: 2.5rem 2rem;
   width: min(400px, 100%);
-  box-shadow: 0 24px 80px rgba(0,0,0,.5);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
 }
 
 .login-brand {
   font-family: 'Bebas Neue', sans-serif;
   font-size: 2.2rem;
-  letter-spacing: .1em;
+  letter-spacing: 0.1em;
   color: #fff;
   text-align: center;
-  margin-bottom: .2rem;
+  margin-bottom: 0.2rem;
 }
-.brand-q { color: var(--gold); }
+.brand-q {
+  color: var(--gold);
+}
 
 .login-sub {
   text-align: center;
   color: var(--muted);
-  font-size: .85rem;
+  font-size: 0.85rem;
   margin-bottom: 2rem;
 }
 
-.login-form { display: flex; flex-direction: column; gap: 1rem; }
-.field { display: flex; flex-direction: column; }
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+}
 
 .error-msg {
-  background: rgba(239,68,68,.1);
-  border: 1px solid rgba(239,68,68,.3);
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
   border-radius: 8px;
   color: #f87171;
-  padding: .6rem .9rem;
-  font-size: .84rem;
+  padding: 0.6rem 0.9rem;
+  font-size: 0.84rem;
   display: flex;
   align-items: center;
-  gap: .5rem;
+  gap: 0.5rem;
 }
 
 .success-msg {
-  background: rgba(16,185,129,.1);
-  border: 1px solid rgba(16,185,129,.3);
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.3);
   border-radius: 8px;
   color: var(--green);
-  padding: .6rem .9rem;
-  font-size: .84rem;
+  padding: 0.6rem 0.9rem;
+  font-size: 0.84rem;
   display: flex;
   align-items: center;
-  gap: .5rem;
+  gap: 0.5rem;
 }
-.success-msg a { color: var(--gold); }
+.success-msg a {
+  color: var(--gold);
+}
 
 .submit-btn {
   width: 100%;
-  padding: .75rem;
+  padding: 0.75rem;
   font-size: 1rem;
-  margin-top: .5rem;
+  margin-top: 0.5rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: .5rem;
+  gap: 0.5rem;
 }
 
 .switch-link {
   text-align: center;
   margin-top: 1.4rem;
-  font-size: .83rem;
+  font-size: 0.83rem;
   color: var(--muted);
 }
-.switch-link a { color: var(--gold); text-decoration: none; }
+.switch-link a {
+  color: var(--gold);
+  text-decoration: none;
+}
 
 .mini-spin {
   display: inline-block;
-  width: 14px; height: 14px;
-  border: 2px solid rgba(0,0,0,.3);
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(0, 0, 0, 0.3);
   border-top-color: #000;
   border-radius: 50%;
-  animation: spin .6s linear infinite;
+  animation: spin 0.6s linear infinite;
 }
-@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 </style>
