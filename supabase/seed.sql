@@ -1,4 +1,4 @@
--- QuizzCo — Seed data (run AFTER supabase-setup.sql)
+-- QuizzCo — Seed data (run AFTER the files in supabase/migrations)
 -- Sets are inserted as 'approved' so they appear immediately in the demo quiz.
 
 -- ── Sets ─────────────────────────────────────────────────────
@@ -36,11 +36,11 @@ INSERT INTO questions (set_id, position, question, answer, image) VALUES
 
 -- ── Questions — Brand Logos ───────────────────────────────────
 INSERT INTO questions (set_id, position, question, answer, image) VALUES
-  ((SELECT id FROM sets WHERE name='Brand Logos'), 1, 'Which brand is this?', 'Apple',   'https://logo.clearbit.com/apple.com'),
-  ((SELECT id FROM sets WHERE name='Brand Logos'), 2, 'Which brand is this?', 'Nike',    'https://logo.clearbit.com/nike.com'),
-  ((SELECT id FROM sets WHERE name='Brand Logos'), 3, 'Which brand is this?', 'Google',  'https://logo.clearbit.com/google.com'),
-  ((SELECT id FROM sets WHERE name='Brand Logos'), 4, 'Which brand is this?', 'Netflix', 'https://logo.clearbit.com/netflix.com'),
-  ((SELECT id FROM sets WHERE name='Brand Logos'), 5, 'Which brand is this?', 'Spotify', 'https://logo.clearbit.com/spotify.com');
+  ((SELECT id FROM sets WHERE name='Brand Logos'), 1, 'Which brand is this?', 'Apple',   '/seed/logos/apple.svg'),
+  ((SELECT id FROM sets WHERE name='Brand Logos'), 2, 'Which brand is this?', 'Nike',    '/seed/logos/nike.svg'),
+  ((SELECT id FROM sets WHERE name='Brand Logos'), 3, 'Which brand is this?', 'Google',  '/seed/logos/google.svg'),
+  ((SELECT id FROM sets WHERE name='Brand Logos'), 4, 'Which brand is this?', 'Netflix', '/seed/logos/netflix.svg'),
+  ((SELECT id FROM sets WHERE name='Brand Logos'), 5, 'Which brand is this?', 'Spotify', '/seed/logos/spotify.svg');
 
 -- ── Questions — Planets ───────────────────────────────────────
 INSERT INTO questions (set_id, position, question, answer, image) VALUES
