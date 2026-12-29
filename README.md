@@ -53,6 +53,13 @@ questions (100–500 points), and play them on a shared screen. Built with Vue 3
      ON CONFLICT (id) DO UPDATE SET role = 'super_admin';
    ```
 
+## Generating questions with Claude
+
+When you run the app locally, the set editor has a **Generate with Claude** box. Type a topic and it
+fills in five draft questions; check the answers before you save. It uses the
+[Claude Code](https://claude.com/claude-code) command with your own login, so `claude` must be
+installed and signed in on your computer. The live site does not include this feature.
+
 ## Scripts
 
 | Command                        | What it does                  |

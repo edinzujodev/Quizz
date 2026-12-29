@@ -201,6 +201,36 @@
             </div>
             <div class="v-modal-body">
               <div v-if="setModal.loading" class="center-spin"><div class="spinner"></div></div>
+              <form v-if="canGenerate" class="field" @submit.prevent="generateQuestions">
+                <label class="f-label" for="generate-topic"
+                  >Generate with Claude
+                  <span class="f-hint">(only on this computer; check the answers)</span></label
+                >
+                <div class="img-field">
+                  <input
+                    id="generate-topic"
+                    v-model="setModal.topic"
+                    class="f-input"
+                    maxlength="100"
+                    placeholder="Topic, e.g. 90s movies"
+                  />
+                  <button
+                    type="submit"
+                    class="btn-ghost upload-btn"
+                    :disabled="
+                      !setModal.topic.trim() ||
+                      setModal.generating ||
+                      setModal.loading ||
+                      setModal.saving ||
+                      setModal.questions.some((q) => q.uploading)
+                    "
+                  >
+                    <span v-if="setModal.generating" class="mini-spin"></span>
+                    <i v-else class="bi bi-stars"></i>
+                    {{ setModal.generating ? 'Writing…' : 'Generate' }}
+                  </button>
+                </div>
+              </form>
               <div class="field">
                 <label class="f-label"
                   >Set Name <span class="f-hint">(e.g. "Pokémon Round 1")</span></label
@@ -251,7 +281,7 @@
               <button class="btn-ghost" @click="setModal.show = false">Cancel</button>
               <button
                 class="btn-gold"
-                :disabled="setModal.saving || setModal.loading || !canSaveSet"
+                :disabled="setModal.saving || setModal.loading || setModal.generating || !canSaveSet"
                 @click="saveSet"
               >
                 <span v-if="setModal.saving" class="mini-spin"></span>
@@ -446,6 +476,8 @@ const setModal = reactive({
   questions: emptyQuestions(),
   saving: false,
   loading: false,
+  topic: '',
+  generating: false,
 })
 
 const canSaveSet = computed(
@@ -455,7 +487,40 @@ const canSaveSet = computed(
     !setModal.questions.some((q) => q.uploading)
 )
 
+// The generator runs in the local dev server, so the live site never shows it.
+const canGenerate = import.meta.env.DEV
+let generateRun = 0
+
+async function generateQuestions() {
+  const topic = setModal.topic.trim()
+  if (!topic || setModal.generating) return
+  const hasContent = setModal.questions.some((q) => q.question || q.image || q.answer)
+  if (hasContent && !confirm('Replace the questions in this set?')) return
+
+  const run = ++generateRun
+  setModal.generating = true
+  try {
+    const res = await fetch('/@generate-set', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topic }),
+    })
+    const data = await res.json().catch(() => ({}))
+    if (run !== generateRun) return // the editor was reopened in the meantime
+    if (!res.ok) throw new Error(data.error || 'Could not generate questions.')
+    setModal.questions = emptyQuestions().map((blank, i) => ({ ...blank, ...data.questions[i] }))
+    if (!setModal.name.trim()) setModal.name = topic
+  } catch (e) {
+    if (run === generateRun) notifyError(e)
+  } finally {
+    if (run === generateRun) setModal.generating = false
+  }
+}
+
 async function openSetModal(set = null) {
+  generateRun++
+  setModal.topic = ''
+  setModal.generating = false
   setModal.id = set?.id ?? null
   setModal.name = set?.name ?? ''
   setModal.saving = false
