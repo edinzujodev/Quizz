@@ -8,7 +8,7 @@
             v-model="names.t1"
             class="team-label team-name"
             maxlength="20"
-            aria-label="Blue team name"
+            :aria-label="t.teamNameLabel.t1"
           />
           <div class="team-score">{{ scores.t1.toLocaleString() }}</div>
           <div class="score-btns">
@@ -18,12 +18,12 @@
         </div>
         <div class="powerups">
           <button
-            v-for="pu in POWERUPS"
-            :key="'a' + pu.key"
+            v-for="(pu, key) in t.powerups"
+            :key="'a' + key"
             class="pu"
-            :class="puClass('t1', pu.key)"
+            :class="puClass('t1', key)"
             :title="pu.hint"
-            @click="togglePowerup('t1', pu.key)"
+            @click="togglePowerup('t1', key)"
           >
             {{ pu.label }}
           </button>
@@ -38,12 +38,23 @@
           style="width: 24px; height: 24px; border-width: 2px"
         ></div>
         <div v-if="quizName" class="game-tools">
-          <select v-model.number="timerSeconds" class="tool-select" title="Answer timer">
-            <option v-for="t in TIMER_OPTIONS" :key="t" :value="t">
-              {{ t ? `Timer ${t}s` : 'No timer' }}
+          <select v-model.number="timerSeconds" class="tool-select" :title="t.timerHint">
+            <option v-for="seconds in TIMER_OPTIONS" :key="seconds" :value="seconds">
+              {{ seconds ? t.timer(seconds) : t.noTimer }}
             </option>
           </select>
-          <button class="tool-btn" title="Reset game" @click="resetGame">
+          <select
+            :value="language ?? 'en'"
+            class="tool-select"
+            :title="t.language"
+            :aria-label="t.language"
+            @change="setLanguage($event.target.value)"
+          >
+            <option v-for="l in LANGUAGES" :key="l.code" :value="l.code">
+              {{ l.code.toUpperCase() }}
+            </option>
+          </select>
+          <button class="tool-btn" :title="t.reset" @click="resetGame">
             <i class="bi bi-arrow-counterclockwise"></i>
           </button>
         </div>
@@ -52,12 +63,12 @@
       <div class="team team-red">
         <div class="powerups">
           <button
-            v-for="pu in POWERUPS"
-            :key="'b' + pu.key"
+            v-for="(pu, key) in t.powerups"
+            :key="'b' + key"
             class="pu"
-            :class="puClass('t2', pu.key)"
+            :class="puClass('t2', key)"
             :title="pu.hint"
-            @click="togglePowerup('t2', pu.key)"
+            @click="togglePowerup('t2', key)"
           >
             {{ pu.label }}
           </button>
@@ -67,7 +78,7 @@
             v-model="names.t2"
             class="team-label team-name"
             maxlength="20"
-            aria-label="Red team name"
+            :aria-label="t.teamNameLabel.t2"
           />
           <div class="team-score">{{ scores.t2.toLocaleString() }}</div>
           <div class="score-btns">
@@ -82,34 +93,33 @@
     <div class="board-wrap">
       <div v-if="loading" class="board-loading">
         <div class="spinner"></div>
-        <p>Loading board…</p>
+        <p>{{ t.loading }}</p>
       </div>
 
       <div v-else-if="notFound" class="board-loading">
         <i class="bi bi-question-circle" style="font-size: 3rem"></i>
-        <h2>Quiz not found</h2>
-        <RouterLink to="/" class="link-gold">Back to all quizzes</RouterLink>
+        <h2>{{ t.notFound }}</h2>
+        <RouterLink to="/" class="link-gold">{{ t.back }}</RouterLink>
       </div>
 
       <div v-else-if="loadError" class="board-loading">
         <i class="bi bi-exclamation-triangle" style="font-size: 3rem"></i>
-        <h2>Could not load this quiz</h2>
+        <h2>{{ t.loadError }}</h2>
         <p>{{ loadError }}</p>
       </div>
 
       <div v-else-if="sets.length === 0" class="board-loading">
         <i class="bi bi-collection" style="font-size: 3rem"></i>
-        <h2>This quiz has no playable sets</h2>
+        <h2>{{ t.noSets }}</h2>
         <p v-if="unavailable">
-          {{ unavailable }} set{{ unavailable !== 1 ? 's are' : ' is' }} no longer approved.
+          {{ t.unavailable(unavailable) }}
         </p>
       </div>
 
       <template v-else>
         <div v-if="unavailable" class="notice">
           <i class="bi bi-info-circle"></i>
-          {{ unavailable }} set{{ unavailable !== 1 ? 's were' : ' was' }} removed from this board
-          because {{ unavailable !== 1 ? 'they are' : 'it is' }} no longer approved.
+          {{ t.unavailable(unavailable) }}
         </div>
         <div class="board" :style="{ '--cols': sets.length }">
           <!-- Set name headers -->
@@ -148,13 +158,32 @@
 
     <!-- ── Question Modal ─────────────────────────────────────── -->
     <Teleport to="body">
+      <!-- ── Language choice, shown before a new game ─────────── -->
+      <div v-if="askLanguage" class="v-modal-bg img-backdrop">
+        <div class="results-modal" role="dialog" aria-modal="true" aria-labelledby="language-title">
+          <div class="results-label">{{ quizName }}</div>
+          <h2 id="language-title" class="language-title">Odaberi jezik / Choose language</h2>
+          <div class="results-actions">
+            <button
+              v-for="l in LANGUAGES"
+              :key="l.code"
+              class="btn-gold language-btn"
+              :lang="l.code"
+              @click="setLanguage(l.code)"
+            >
+              {{ l.name }}
+            </button>
+          </div>
+        </div>
+      </div>
+
       <Transition name="fade">
         <div v-if="showQ" class="v-modal-bg img-backdrop" @click.self="closeAll">
           <div class="img-modal">
             <div class="img-modal-bar">
               <div class="img-modal-meta">
                 <span class="modal-cat">{{ active?.setName }}</span>
-                <span class="modal-pts-pill">{{ active?.position * 100 }} pts</span>
+                <span class="modal-pts-pill">{{ t.points(active?.position * 100) }}</span>
                 <span v-if="active?.question" class="modal-hint">{{ active.question }}</span>
               </div>
               <span v-if="timerSeconds" class="timer" :class="{ 'timer-low': timeLeft <= 5 }">
@@ -163,7 +192,12 @@
               <button class="v-close" @click="closeAll"><i class="bi bi-x-lg"></i></button>
             </div>
             <div class="img-area">
-              <img v-if="active?.image" :src="active.image" class="main-img" alt="question image" />
+              <img
+                v-if="active?.image"
+                :src="active.image"
+                class="main-img"
+                :alt="t.questionImage"
+              />
               <div v-else class="no-img">
                 <i class="bi bi-image" style="font-size: 3rem; color: #334155"></i>
                 <p class="q-text-only">{{ active?.question }}</p>
@@ -171,7 +205,7 @@
             </div>
             <div class="img-modal-foot">
               <button class="reveal-btn" @click="reveal">
-                Reveal Answer <kbd>Space</kbd> <i class="bi bi-eye-fill"></i>
+                {{ t.reveal }} <kbd>{{ t.space }}</kbd> <i class="bi bi-eye-fill"></i>
               </button>
             </div>
           </div>
@@ -185,7 +219,7 @@
             <div class="img-modal-bar">
               <div class="img-modal-meta">
                 <span class="modal-cat">{{ active?.setName }}</span>
-                <span class="modal-pts-pill">{{ active?.position * 100 }} pts</span>
+                <span class="modal-pts-pill">{{ t.points(active?.position * 100) }}</span>
               </div>
               <button class="v-close" @click="closeAll"><i class="bi bi-x-lg"></i></button>
             </div>
@@ -194,7 +228,7 @@
                 <img v-if="active?.image" :src="active.image" class="ans-img" alt="" />
               </div>
               <div class="ans-overlay">
-                <div class="ans-label">Answer</div>
+                <div class="ans-label">{{ t.answer }}</div>
                 <div class="ans-text">{{ active?.answer }}</div>
               </div>
             </div>
@@ -205,7 +239,7 @@
                 }}
               </button>
               <button class="ans-btn ans-wrong" @click="mark('wrong')">
-                <kbd>3</kbd> <i class="bi bi-x-circle-fill"></i> Wrong
+                <kbd>3</kbd> <i class="bi bi-x-circle-fill"></i> {{ t.wrong }}
               </button>
               <button class="ans-btn ans-red" @click="mark('t2')">
                 <kbd>2</kbd> <i class="bi bi-check-circle-fill"></i> {{ names.t2 }} +{{
@@ -221,10 +255,10 @@
       <Transition name="fade">
         <div v-if="showResults" class="v-modal-bg img-backdrop" @click.self="showResults = false">
           <div class="results-modal">
-            <div class="results-label">Game over</div>
+            <div class="results-label">{{ t.gameOver }}</div>
             <div class="results-winner" :class="winner === 'tie' ? '' : `win-${winner}`">
               <i class="bi bi-trophy-fill"></i>
-              {{ winner === 'tie' ? "It's a tie!" : `${names[winner]} wins!` }}
+              {{ winner === 'tie' ? t.tie : t.wins(names[winner]) }}
             </div>
             <div class="results-scores">
               <div class="rs rs-blue">
@@ -237,8 +271,8 @@
               </div>
             </div>
             <div class="results-actions">
-              <button class="btn-ghost" @click="showResults = false">Close</button>
-              <button class="btn-gold" @click="newGame">Play again</button>
+              <button class="btn-ghost" @click="showResults = false">{{ t.close }}</button>
+              <button class="btn-gold" @click="newGame">{{ t.playAgain }}</button>
             </div>
           </div>
         </div>
@@ -252,20 +286,12 @@ import { ref, reactive, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import { db } from '../lib/db'
 import { applyMark, formatClock, getWinner, isGameOver, questionPoints } from '../lib/scoring'
+import { GAME_TEXT, LANGUAGES, translateTeamName } from '../lib/gameText'
 
 const route = useRoute()
 const quizId = route.params.id
 const STORAGE_KEY = `quizz:game:${quizId}`
 
-// "2× pts" is enforced; the others are manual reminders for the host.
-const POWERUPS = [
-  { key: 'swap', label: 'Swap', hint: 'Reminder only: not enforced' },
-  { key: 'x2', label: '2× pts', hint: 'Doubles the next correct answer for this team' },
-  { key: 'x3', label: '3 tries', hint: 'Reminder only: not enforced' },
-  { key: 'block', label: 'Block', hint: 'Reminder only: not enforced' },
-  { key: 'ban', label: 'Ban', hint: 'Reminder only: not enforced' },
-  { key: 'steal', label: 'Steal', hint: 'Reminder only: not enforced' },
-]
 const TIMER_OPTIONS = [0, 15, 30, 60]
 
 const loading = ref(true)
@@ -278,11 +304,20 @@ const questions = ref([])
 
 // ── Persisted game state ────────────────────────────────────────
 const scores = reactive({ t1: 0, t2: 0 })
-const names = reactive({ t1: 'Blue Team', t2: 'Red Team' })
+const names = reactive({ ...GAME_TEXT.en.teams })
 // per team and power-up: true = armed, 'used' = spent
 const powerups = reactive({ t1: {}, t2: {} })
 const questionStates = reactive({})
 const timerSeconds = ref(0)
+const language = ref(null) // null until the players choose one
+
+const t = computed(() => GAME_TEXT[language.value ?? 'en'])
+const askLanguage = computed(() => !loading.value && sets.value.length > 0 && !language.value)
+
+function setLanguage(code) {
+  language.value = code
+  for (const team of ['t1', 't2']) names[team] = translateTeamName(names[team], team, code)
+}
 
 function restore() {
   try {
@@ -294,6 +329,9 @@ function restore() {
     Object.assign(powerups.t2, saved.powerups?.t2)
     Object.assign(questionStates, saved.questionStates)
     timerSeconds.value = saved.timerSeconds ?? 0
+    // a refresh in the middle of a game keeps the language; a new game asks again
+    const started = Object.keys(questionStates).length > 0 || scores.t1 !== 0 || scores.t2 !== 0
+    if (started && GAME_TEXT[saved.language]) language.value = saved.language
   } catch {
     // unreadable or blocked storage: start a fresh game
   }
@@ -309,6 +347,7 @@ function persist() {
         powerups,
         questionStates,
         timerSeconds: timerSeconds.value,
+        language: language.value,
       })
     )
   } catch {
@@ -316,7 +355,7 @@ function persist() {
   }
 }
 
-watch([scores, names, powerups, questionStates, timerSeconds], persist, { deep: true })
+watch([scores, names, powerups, questionStates, timerSeconds, language], persist, { deep: true })
 
 function newGame() {
   scores.t1 = scores.t2 = 0
@@ -327,7 +366,7 @@ function newGame() {
 }
 
 function resetGame() {
-  if (confirm('Reset scores and the board?')) newGame()
+  if (confirm(t.value.confirmReset)) newGame()
 }
 
 // ── Board ───────────────────────────────────────────────────────
@@ -427,6 +466,7 @@ function adjustScore(team, delta) {
 
 // ── Keyboard: Space reveal, 1/2 mark a team, 3 or W wrong, Esc close ──
 function onKey(e) {
+  if (askLanguage.value) return
   if (e.target.closest?.('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return
   if (e.key === 'Escape') {
     if (showResults.value) showResults.value = false
@@ -999,6 +1039,16 @@ kbd {
   font-size: 2.6rem;
   color: var(--gold);
   margin: 0.6rem 0 1.2rem;
+}
+.language-title {
+  color: #fff;
+  font-size: 1.2rem;
+  margin: 0.8rem 0 1.4rem;
+}
+.language-btn {
+  flex: 1;
+  padding: 0.9rem;
+  font-size: 1rem;
 }
 .results-winner .bi {
   margin-right: 0.4rem;
