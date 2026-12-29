@@ -227,7 +227,7 @@
                   >
                     <span v-if="setModal.generating" class="mini-spin"></span>
                     <i v-else class="bi bi-stars"></i>
-                    {{ setModal.generating ? 'Writing…' : 'Generate' }}
+                    {{ setModal.generating ? 'Finding pictures…' : 'Generate' }}
                   </button>
                 </div>
               </form>
@@ -509,6 +509,8 @@ async function generateQuestions() {
     if (!res.ok) throw new Error(data.error || 'Could not generate questions.')
     setModal.questions = emptyQuestions().map((blank, i) => ({ ...blank, ...data.questions[i] }))
     if (!setModal.name.trim()) setModal.name = topic
+    const count = data.questions.length
+    if (count < 5) notify(`Only ${count} of 5 had a good picture. Add the rest yourself.`, 'error')
   } catch (e) {
     if (run === generateRun) notifyError(e)
   } finally {
