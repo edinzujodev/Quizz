@@ -4,20 +4,27 @@ export const LANGUAGES = [
   { code: 'en', name: 'English' },
 ]
 
-const reminderEn = 'Reminder only: not enforced'
-const reminderBs = 'Samo podsjetnik: ne primjenjuje se automatski'
-
+// Only x2 is applied by the app. The players carry out the others themselves.
 export const GAME_TEXT = {
   en: {
     teams: { t1: 'Blue Team', t2: 'Red Team' },
     teamNameLabel: { t1: 'Blue team name', t2: 'Red team name' },
     powerups: {
-      swap: { label: 'Swap', hint: reminderEn },
-      x2: { label: '2× pts', hint: 'Doubles the next correct answer for this team' },
-      x3: { label: '3 tries', hint: reminderEn },
-      block: { label: 'Block', hint: reminderEn },
-      ban: { label: 'Ban', hint: reminderEn },
-      steal: { label: 'Steal', hint: reminderEn },
+      swap: { label: 'Swap', hint: 'Swap this question for another one with the same points.' },
+      x2: {
+        label: '2× pts',
+        hint: 'Your next correct answer is worth double. Points are added automatically.',
+      },
+      x3: { label: '3 tries', hint: 'Your team gets three attempts at this question.' },
+      block: {
+        label: 'Block',
+        hint: 'Stop the other team from using a power-up on this question.',
+      },
+      ban: {
+        label: 'Ban',
+        hint: 'Pick a category the other team cannot choose on their next turn.',
+      },
+      steal: { label: 'Steal', hint: 'Answer the other team’s question and take the points.' },
     },
     timerHint: 'Answer timer',
     noTimer: 'No timer',
@@ -47,12 +54,18 @@ export const GAME_TEXT = {
     teams: { t1: 'Plavi tim', t2: 'Crveni tim' },
     teamNameLabel: { t1: 'Ime plavog tima', t2: 'Ime crvenog tima' },
     powerups: {
-      swap: { label: 'Zamjena', hint: reminderBs },
-      x2: { label: '2× bodovi', hint: 'Udvostručuje sljedeći tačan odgovor ovog tima' },
-      x3: { label: '3 pokušaja', hint: reminderBs },
-      block: { label: 'Blokada', hint: reminderBs },
-      ban: { label: 'Zabrana', hint: reminderBs },
-      steal: { label: 'Krađa', hint: reminderBs },
+      swap: { label: 'Zamjena', hint: 'Zamijenite ovo pitanje za drugo s istim brojem bodova.' },
+      x2: {
+        label: '2× bodovi',
+        hint: 'Vaš sljedeći tačan odgovor vrijedi duplo. Bodovi se dodaju automatski.',
+      },
+      x3: { label: '3 pokušaja', hint: 'Vaš tim ima tri pokušaja za ovo pitanje.' },
+      block: { label: 'Blokada', hint: 'Protivnički tim ne može koristiti pomoć na ovom pitanju.' },
+      ban: {
+        label: 'Zabrana',
+        hint: 'Odaberite kategoriju koju protivnički tim ne smije birati u sljedećem potezu.',
+      },
+      steal: { label: 'Krađa', hint: 'Odgovorite na pitanje protivničkog tima i uzmite bodove.' },
     },
     timerHint: 'Vrijeme za odgovor',
     noTimer: 'Bez tajmera',

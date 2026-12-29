@@ -22,10 +22,11 @@
             :key="'a' + key"
             class="pu"
             :class="puClass('t1', key)"
-            :title="pu.hint"
+            :aria-describedby="`hint-t1-${key}`"
             @click="togglePowerup('t1', key)"
           >
             {{ pu.label }}
+            <span :id="`hint-t1-${key}`" class="pu-hint" role="tooltip">{{ pu.hint }}</span>
           </button>
         </div>
       </div>
@@ -67,10 +68,11 @@
             :key="'b' + key"
             class="pu"
             :class="puClass('t2', key)"
-            :title="pu.hint"
+            :aria-describedby="`hint-t2-${key}`"
             @click="togglePowerup('t2', key)"
           >
             {{ pu.label }}
+            <span :id="`hint-t2-${key}`" class="pu-hint" role="tooltip">{{ pu.hint }}</span>
           </button>
         </div>
         <div class="team-right">
@@ -540,6 +542,9 @@ onBeforeUnmount(() => {
   background: #080c1e;
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
+  /* keeps the power-up explanations above the board */
+  position: relative;
+  z-index: 10;
 }
 
 .team {
@@ -616,20 +621,55 @@ onBeforeUnmount(() => {
   gap: 4px;
   flex: 1;
 }
+.team-red .powerups {
+  justify-content: flex-end;
+}
 .pu {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  color: var(--muted);
-  font-size: 0.68rem;
-  padding: 3px 7px;
+  position: relative;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  color: #cbd5e1;
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 7px 13px;
   cursor: pointer;
   transition: all 0.15s;
   white-space: nowrap;
 }
 .pu:hover {
-  border-color: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.4);
   color: #fff;
+}
+.pu-hint {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  width: 240px;
+  padding: 0.6rem 0.8rem;
+  background: #1e293b;
+  border: 1px solid rgba(245, 197, 24, 0.5);
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: left;
+  white-space: normal;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.team-red .pu-hint {
+  left: auto;
+  right: 0;
+}
+.pu:hover .pu-hint,
+.pu:focus-visible .pu-hint {
+  visibility: visible;
+  opacity: 1;
 }
 .team-blue .pu.active {
   background: rgba(59, 130, 246, 0.2);
@@ -970,7 +1010,8 @@ onBeforeUnmount(() => {
 }
 .pu.used {
   text-decoration: line-through;
-  opacity: 0.45;
+  color: #64748b;
+  background: transparent;
 }
 .game-tools {
   display: flex;
@@ -981,12 +1022,17 @@ onBeforeUnmount(() => {
 .tool-select,
 .tool-btn {
   background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  color: var(--muted);
-  font-size: 0.7rem;
-  padding: 3px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  color: #cbd5e1;
+  font-size: 0.9rem;
+  padding: 6px 8px;
   cursor: pointer;
+}
+/* the opened list has its own background, so it needs its own colours */
+.tool-select option {
+  background: #0d1230;
+  color: #fff;
 }
 .tool-select:hover,
 .tool-btn:hover {
