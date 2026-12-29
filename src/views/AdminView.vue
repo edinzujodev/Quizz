@@ -281,7 +281,9 @@
               <button class="btn-ghost" @click="setModal.show = false">Cancel</button>
               <button
                 class="btn-gold"
-                :disabled="setModal.saving || setModal.loading || setModal.generating || !canSaveSet"
+                :disabled="
+                  setModal.saving || setModal.loading || setModal.generating || !canSaveSet
+                "
                 @click="saveSet"
               >
                 <span v-if="setModal.saving" class="mini-spin"></span>
@@ -404,10 +406,7 @@ async function toggleAnswers(set) {
 
 // ── Approval ────────────────────────────────────────────────────
 async function setStatus(set, status, rejection_reason = null) {
-  const { error } = await db
-    .from('sets')
-    .update({ status, rejection_reason })
-    .eq('id', set.id)
+  const { error } = await db.from('sets').update({ status, rejection_reason }).eq('id', set.id)
   if (error) return notifyError(error, 'Could not update the set.')
   patchSet(set.id, { status, rejection_reason })
   notify(status === 'approved' ? `"${set.name}" approved.` : `"${set.name}" rejected.`)
@@ -607,10 +606,7 @@ async function delSet(set) {
 
 // ── Load ────────────────────────────────────────────────────────
 onMounted(async () => {
-  let setsQuery = db
-    .from('sets')
-    .select(SET_COLUMNS)
-    .order('created_at', { ascending: false })
+  let setsQuery = db.from('sets').select(SET_COLUMNS).order('created_at', { ascending: false })
   let quizQuery = db.from('quiz_summaries').select('*').order('date', { ascending: false })
   if (!isSuperAdmin.value) {
     setsQuery = setsQuery.eq('created_by', user.value.id)
