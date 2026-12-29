@@ -342,6 +342,7 @@ import { db } from '../lib/db'
 import { user, isSuperAdmin } from '../lib/auth'
 import { notify, notifyError } from '../lib/notify'
 import { uploadImage } from '../lib/storage'
+import { canGenerate, pickQuestions, requestQuestions } from '../lib/generate'
 
 const route = useRoute()
 const tab = ref(route.query.tab === 'quizzes' ? 'quizzes' : 'sets')
@@ -486,8 +487,6 @@ const canSaveSet = computed(
     !setModal.questions.some((q) => q.uploading)
 )
 
-// The generator runs in the local dev server, so the live site never shows it.
-const canGenerate = import.meta.env.DEV
 let generateRun = 0
 
 async function generateQuestions() {
@@ -499,17 +498,12 @@ async function generateQuestions() {
   const run = ++generateRun
   setModal.generating = true
   try {
-    const res = await fetch('/@generate-set', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ topic }),
-    })
-    const data = await res.json().catch(() => ({}))
+    const pool = await requestQuestions({ topic })
     if (run !== generateRun) return // the editor was reopened in the meantime
-    if (!res.ok) throw new Error(data.error || 'Could not generate questions.')
-    setModal.questions = emptyQuestions().map((blank, i) => ({ ...blank, ...data.questions[i] }))
+    const { picked } = pickQuestions(pool, 5)
+    setModal.questions = emptyQuestions().map((blank, i) => ({ ...blank, ...picked[i] }))
     if (!setModal.name.trim()) setModal.name = topic
-    const count = data.questions.length
+    const count = picked.length
     if (count < 5) notify(`Only ${count} of 5 had a good picture. Add the rest yourself.`, 'error')
   } catch (e) {
     if (run === generateRun) notifyError(e)

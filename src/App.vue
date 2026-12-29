@@ -4,6 +4,7 @@
     <nav class="nav-links">
       <RouterLink to="/">Play</RouterLink>
       <RouterLink v-if="user" to="/builder">Create Quiz</RouterLink>
+      <RouterLink v-if="canGenerate && isSuperAdmin" to="/generate">Generate Quiz</RouterLink>
       <RouterLink v-if="user" to="/admin">
         {{ isSuperAdmin ? 'Admin' : 'My Questions' }}
       </RouterLink>
@@ -38,6 +39,7 @@
 import { useRouter } from 'vue-router'
 import { user, isSuperAdmin, signOut } from './lib/auth'
 import { toast } from './lib/notify'
+import { canGenerate } from './lib/generate'
 
 const router = useRouter()
 

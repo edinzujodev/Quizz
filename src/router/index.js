@@ -14,6 +14,16 @@ const routes = [
   { path: '/signup', component: SignupView },
   { path: '/builder/:id?', component: QuizBuilderView, meta: { requiresAuth: true } },
   { path: '/admin', component: AdminView, meta: { requiresAuth: true } },
+  // needs the local dev server, so it is left out of the live site
+  ...(import.meta.env.DEV
+    ? [
+        {
+          path: '/generate',
+          component: () => import('../views/GenerateView.vue'),
+          meta: { requiresAuth: true },
+        },
+      ]
+    : []),
 ]
 
 const router = createRouter({

@@ -53,14 +53,18 @@ questions (100–500 points), and play them on a shared screen. Built with Vue 3
      ON CONFLICT (id) DO UPDATE SET role = 'super_admin';
    ```
 
-## Generating questions with Claude
+## Generating quizzes with Claude
 
-When you run the app locally, the set editor has a **Generate with Claude** box. Type a topic and it
-fills in five picture questions; check them before you save. Pictures come from Wikipedia. To also
-get film and series scenes, add a free [TMDB](https://www.themoviedb.org/settings/api) key to
-`.env.local` as `TMDB_API_KEY`. It uses the
-[Claude Code](https://claude.com/claude-code) command with your own login, so `claude` must be
-installed and signed in on your computer. The live site does not include this feature.
+When you run the app locally, super admins get a **Generate Quiz** page. Choose a theme, adjust the
+suggested categories, and it fills a whole board with picture questions to review before saving. The
+set editor has a **Generate with Claude** box that does the same for one set.
+
+It uses the [Claude Code](https://claude.com/claude-code) command with your own login, so `claude`
+must be installed and signed in on your computer. The live site does not include this feature.
+
+Pictures come from Wikipedia, Steam and iTunes. To also get film and series scenes, add a free
+[TMDB](https://www.themoviedb.org/settings/api) key to `.env.local` as `TMDB_API_KEY`. Many of these
+pictures are copyrighted, so check the terms of each source before using them publicly.
 
 ## Scripts
 
