@@ -11,7 +11,7 @@ export default [
     languageOptions: { globals: { ...globals.browser } },
   },
   {
-    files: ['scripts/**', 'vite.config.js', 'eslint.config.js'],
+    files: ['api/**', 'scripts/**', 'vite.config.js', 'eslint.config.js'],
     languageOptions: { globals: { ...globals.node } },
   },
   {

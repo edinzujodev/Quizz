@@ -22,9 +22,9 @@
             v-model="password"
             type="password"
             class="f-input"
-            placeholder="min. 6 characters"
+            placeholder="min. 8 characters"
             autocomplete="new-password"
-            minlength="6"
+            minlength="8"
             required
           />
         </div>
@@ -33,13 +33,7 @@
           <i class="bi bi-exclamation-circle-fill"></i> {{ error }}
         </div>
 
-        <div v-if="done" class="success-msg">
-          <i class="bi bi-check-circle-fill"></i>
-          Account created! Check your email to confirm, then
-          <RouterLink to="/login">sign in</RouterLink>.
-        </div>
-
-        <button v-if="!done" type="submit" class="btn-gold submit-btn" :disabled="loading">
+        <button type="submit" class="btn-gold submit-btn" :disabled="loading">
           <span v-if="loading" class="mini-spin"></span>
           Create Account
         </button>
@@ -54,20 +48,21 @@
 
 <script setup>
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { signUp } from '../lib/auth'
 
+const router = useRouter()
 const email = ref('')
 const password = ref('')
 const loading = ref(false)
 const error = ref('')
-const done = ref(false)
 
 async function submit() {
   loading.value = true
   error.value = ''
   try {
     await signUp(email.value, password.value)
-    done.value = true
+    router.push('/admin')
   } catch (e) {
     error.value = e.message ?? 'Sign up failed.'
   } finally {

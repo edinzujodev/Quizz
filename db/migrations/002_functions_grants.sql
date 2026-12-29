@@ -1,4 +1,4 @@
--- QuizzCo — atomic save functions, quiz summary view and image storage.
+-- QuizzCo — atomic save functions, quiz summary view and API access.
 -- Run after 001_schema.sql. Safe to re-run.
 
 -- Create or update a set together with its five questions in one transaction.
@@ -14,7 +14,7 @@ BEGIN
 
   IF sid IS NULL THEN
     INSERT INTO sets (name, created_by, status)
-    VALUES (trim(p_name), auth.uid(), CASE WHEN is_super_admin() THEN 'approved' ELSE 'pending' END)
+    VALUES (trim(p_name), current_user_id(), CASE WHEN is_super_admin() THEN 'approved' ELSE 'pending' END)
     RETURNING id INTO sid;
   ELSE
     -- editors resubmit rejected sets as pending; super admins keep the current status
@@ -47,7 +47,7 @@ DECLARE
   qid int := p_quiz_id;
 BEGIN
   IF qid IS NULL THEN
-    INSERT INTO quizzes (name, created_by) VALUES (trim(p_name), auth.uid()) RETURNING id INTO qid;
+    INSERT INTO quizzes (name, created_by) VALUES (trim(p_name), current_user_id()) RETURNING id INTO qid;
   ELSE
     UPDATE quizzes SET name = trim(p_name) WHERE id = qid;
     IF NOT FOUND THEN
@@ -70,17 +70,14 @@ SELECT q.id, q.name, q.date, q.created_by,
        (SELECT count(*) FROM quiz_sets qs WHERE qs.quiz_id = q.id)::int AS set_count
 FROM quizzes q;
 
--- ── Image uploads ─────────────────────────────────────────────
-INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-VALUES ('question-images', 'question-images', true, 5242880,
-        ARRAY['image/png', 'image/jpeg', 'image/webp', 'image/gif'])
-ON CONFLICT (id) DO NOTHING;
+-- ── API access ────────────────────────────────────────────────
+-- Row level security above decides which rows; these grants decide which actions.
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anonymous, authenticated;
+GRANT USAGE ON SCHEMA public TO anonymous, authenticated;
+GRANT SELECT ON sets, questions, quizzes, quiz_sets, quiz_summaries TO anonymous, authenticated;
+GRANT INSERT, UPDATE, DELETE ON sets, questions, quizzes, quiz_sets TO authenticated;
+GRANT SELECT ON profiles TO authenticated;
+GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO authenticated;
 
-DROP POLICY IF EXISTS "question_images_insert" ON storage.objects;
-DROP POLICY IF EXISTS "question_images_delete" ON storage.objects;
-
--- anyone can read (public bucket); signed-in users write only into their own folder
-CREATE POLICY "question_images_insert" ON storage.objects FOR INSERT TO authenticated
-  WITH CHECK (bucket_id = 'question-images' AND (storage.foldername(name))[1] = auth.uid()::text);
-CREATE POLICY "question_images_delete" ON storage.objects FOR DELETE TO authenticated
-  USING (bucket_id = 'question-images' AND (storage.foldername(name))[1] = auth.uid()::text);
+-- tell the Data API about the new tables and functions
+NOTIFY pgrst, 'reload schema';

@@ -1,5 +1,5 @@
 import { ref, computed } from 'vue'
-import { supabase } from './supabase'
+import { db } from './db'
 
 export const user = ref(null)
 export const userRole = ref(null)
@@ -12,7 +12,7 @@ let roleRequest = null
 
 function loadRole(uid) {
   if (roleRequest?.uid === uid) return roleRequest.promise
-  const promise = supabase
+  const promise = db
     .from('profiles')
     .select('role')
     .eq('id', uid)
@@ -31,13 +31,13 @@ function clearUser() {
 }
 
 export async function initAuth() {
-  const { data } = await supabase.auth.getSession()
+  const { data } = await db.auth.getSession()
   user.value = data.session?.user ?? null
   if (user.value) await loadRole(user.value.id)
   authReady.value = true
 
-  supabase.auth.onAuthStateChange((_, session) => {
-    // Supabase calls made directly inside this callback can deadlock, so defer them.
+  db.auth.onAuthStateChange((_, session) => {
+    // Client calls made directly inside this callback can deadlock, so defer them.
     setTimeout(() => {
       if (!session?.user) return clearUser()
       user.value = session.user
@@ -47,19 +47,20 @@ export async function initAuth() {
 }
 
 export async function signIn(email, password) {
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+  const { data, error } = await db.auth.signInWithPassword({ email, password })
   if (error) throw error
   user.value = data.user
   await loadRole(data.user.id)
 }
 
 export async function signUp(email, password) {
-  const { data, error } = await supabase.auth.signUp({ email, password })
+  const { data, error } = await db.auth.signUp({ email, password })
   if (error) throw error
-  return data
+  user.value = data.user
+  await loadRole(data.user.id)
 }
 
 export async function signOut() {
-  await supabase.auth.signOut()
+  await db.auth.signOut()
   clearUser()
 }

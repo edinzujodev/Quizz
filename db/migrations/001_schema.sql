@@ -1,4 +1,5 @@
 -- QuizzCo — schema, roles and row level security.
+-- Needs Neon Auth and the Data API enabled first (see README).
 -- Safe to re-run: policies are dropped and recreated.
 
 -- ── Core tables ───────────────────────────────────────────────
@@ -8,7 +9,7 @@ CREATE TABLE IF NOT EXISTS sets (
   name       varchar(100) NOT NULL,
   status     text NOT NULL DEFAULT 'pending'
                CHECK (status IN ('pending', 'approved', 'rejected')),
-  created_by uuid REFERENCES auth.users,
+  created_by uuid REFERENCES neon_auth."user",
   created_at timestamptz NOT NULL DEFAULT now()
 );
 ALTER TABLE sets ADD COLUMN IF NOT EXISTS rejection_reason text;
@@ -28,7 +29,7 @@ CREATE TABLE IF NOT EXISTS quizzes (
   id         serial PRIMARY KEY,
   name       varchar(100) NOT NULL,
   date       timestamptz NOT NULL DEFAULT now(),
-  created_by uuid REFERENCES auth.users
+  created_by uuid REFERENCES neon_auth."user"
 );
 
 -- quiz links to sets (not individual questions)
@@ -42,41 +43,32 @@ CREATE TABLE IF NOT EXISTS quiz_sets (
 -- ── Profiles & roles ──────────────────────────────────────────
 
 CREATE TABLE IF NOT EXISTS profiles (
-  id           uuid PRIMARY KEY REFERENCES auth.users ON DELETE CASCADE,
+  id           uuid PRIMARY KEY REFERENCES neon_auth."user" ON DELETE CASCADE,
   role         text NOT NULL DEFAULT 'editor'
                  CHECK (role IN ('super_admin', 'editor')),
   display_name text
 );
 
-CREATE OR REPLACE FUNCTION handle_new_user()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER AS $$
-BEGIN
-  INSERT INTO profiles (id) VALUES (new.id) ON CONFLICT DO NOTHING;
-  RETURN new;
-END;
-$$;
+-- Everyone is an editor by default; only super admins need a row in profiles.
 
-DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
-CREATE TRIGGER on_auth_user_created
-  AFTER INSERT ON auth.users
-  FOR EACH ROW EXECUTE FUNCTION handle_new_user();
+-- The signed-in user's id, or NULL for anonymous visitors.
+-- RETURN (not a quoted body) resolves auth.user_id() now, as the owner: API roles
+-- may run that function but have no access to the auth schema to look it up.
+CREATE OR REPLACE FUNCTION current_user_id()
+RETURNS uuid LANGUAGE sql STABLE
+RETURN CASE WHEN auth.user_id() ~ '^[0-9a-fA-F-]{36}$' THEN auth.user_id()::uuid END;
 
 CREATE OR REPLACE FUNCTION is_super_admin()
-RETURNS boolean LANGUAGE sql SECURITY DEFINER STABLE AS $$
-  SELECT EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND role = 'super_admin')
-$$;
-
-CREATE OR REPLACE FUNCTION my_role()
-RETURNS text LANGUAGE sql SECURITY DEFINER STABLE AS $$
-  SELECT role FROM profiles WHERE id = auth.uid()
+RETURNS boolean LANGUAGE sql SECURITY DEFINER STABLE SET search_path = public, pg_temp AS $$
+  SELECT EXISTS (SELECT 1 FROM profiles WHERE id = current_user_id() AND role = 'super_admin')
 $$;
 
 -- Editors may change a set (and its questions) only while it is pending or rejected.
 CREATE OR REPLACE FUNCTION can_edit_set(sid int)
-RETURNS boolean LANGUAGE sql SECURITY DEFINER STABLE AS $$
+RETURNS boolean LANGUAGE sql SECURITY DEFINER STABLE SET search_path = public, pg_temp AS $$
   SELECT is_super_admin() OR EXISTS (
     SELECT 1 FROM sets
-    WHERE id = sid AND created_by = auth.uid() AND status IN ('pending', 'rejected')
+    WHERE id = sid AND created_by = current_user_id() AND status IN ('pending', 'rejected')
   )
 $$;
 
@@ -102,28 +94,25 @@ END $$;
 
 -- profiles: you see your own row; super admins see everyone
 CREATE POLICY "profiles_select" ON profiles FOR SELECT USING (
-  auth.uid() = id OR is_super_admin()
+  current_user_id() = id OR is_super_admin()
 );
--- users may edit their own profile but never change their role
-CREATE POLICY "profiles_self_update" ON profiles FOR UPDATE
-  USING (auth.uid() = id)
-  WITH CHECK (auth.uid() = id AND role = my_role());
+-- no write policies: roles are only changed from the SQL editor
 
 -- sets: approved ones are public; creator and super_admin see all their own
 CREATE POLICY "sets_select" ON sets FOR SELECT USING (
-  status = 'approved' OR auth.uid() = created_by OR is_super_admin()
+  status = 'approved' OR current_user_id() = created_by OR is_super_admin()
 );
 -- editors can only create pending sets
 CREATE POLICY "sets_insert" ON sets FOR INSERT WITH CHECK (
-  auth.uid() IS NOT NULL AND created_by = auth.uid()
+  current_user_id() IS NOT NULL AND created_by = current_user_id()
   AND (status = 'pending' OR is_super_admin())
 );
 -- editors can edit pending/rejected sets, and can only resubmit them as pending
 CREATE POLICY "sets_update" ON sets FOR UPDATE
-  USING  (is_super_admin() OR (auth.uid() = created_by AND status IN ('pending', 'rejected')))
-  WITH CHECK (is_super_admin() OR (auth.uid() = created_by AND status = 'pending'));
+  USING  (is_super_admin() OR (current_user_id() = created_by AND status IN ('pending', 'rejected')))
+  WITH CHECK (is_super_admin() OR (current_user_id() = created_by AND status = 'pending'));
 CREATE POLICY "sets_delete" ON sets FOR DELETE USING (
-  is_super_admin() OR auth.uid() = created_by
+  is_super_admin() OR current_user_id() = created_by
 );
 
 -- questions follow their set's access rules
@@ -131,7 +120,7 @@ CREATE POLICY "questions_select" ON questions FOR SELECT USING (
   EXISTS (
     SELECT 1 FROM sets
     WHERE id = set_id
-      AND (status = 'approved' OR created_by = auth.uid() OR is_super_admin())
+      AND (status = 'approved' OR created_by = current_user_id() OR is_super_admin())
   )
 );
 CREATE POLICY "questions_insert" ON questions FOR INSERT WITH CHECK (can_edit_set(set_id));
@@ -142,25 +131,26 @@ CREATE POLICY "questions_delete" ON questions FOR DELETE USING (can_edit_set(set
 -- quizzes: public read, owners and super_admin can write
 CREATE POLICY "quizzes_select" ON quizzes FOR SELECT USING (true);
 CREATE POLICY "quizzes_insert" ON quizzes FOR INSERT WITH CHECK (
-  auth.uid() IS NOT NULL AND created_by = auth.uid()
+  current_user_id() IS NOT NULL AND created_by = current_user_id()
 );
 CREATE POLICY "quizzes_update" ON quizzes FOR UPDATE
-  USING  (is_super_admin() OR auth.uid() = created_by)
-  WITH CHECK (is_super_admin() OR auth.uid() = created_by);
+  USING  (is_super_admin() OR current_user_id() = created_by)
+  WITH CHECK (is_super_admin() OR current_user_id() = created_by);
 CREATE POLICY "quizzes_delete" ON quizzes FOR DELETE USING (
-  is_super_admin() OR auth.uid() = created_by
+  is_super_admin() OR current_user_id() = created_by
 );
 
 -- quiz_sets: public read; only the quiz owner or super_admin can add APPROVED sets
 CREATE POLICY "quiz_sets_select" ON quiz_sets FOR SELECT USING (true);
 CREATE POLICY "quiz_sets_insert" ON quiz_sets FOR INSERT WITH CHECK (
-  EXISTS (SELECT 1 FROM quizzes WHERE id = quiz_id AND (created_by = auth.uid() OR is_super_admin()))
+  EXISTS (SELECT 1 FROM quizzes WHERE id = quiz_id AND (created_by = current_user_id() OR is_super_admin()))
   AND EXISTS (SELECT 1 FROM sets WHERE id = set_id AND status = 'approved')
 );
 CREATE POLICY "quiz_sets_delete" ON quiz_sets FOR DELETE USING (
-  EXISTS (SELECT 1 FROM quizzes WHERE id = quiz_id AND (created_by = auth.uid() OR is_super_admin()))
+  EXISTS (SELECT 1 FROM quizzes WHERE id = quiz_id AND (created_by = current_user_id() OR is_super_admin()))
 );
 
 -- To make yourself super admin, run once after signing up:
--- UPDATE profiles SET role = 'super_admin'
---   WHERE id = (SELECT id FROM auth.users WHERE email = 'you@example.com');
+-- INSERT INTO profiles (id, role)
+--   SELECT id, 'super_admin' FROM neon_auth."user" WHERE email = 'you@example.com'
+--   ON CONFLICT (id) DO UPDATE SET role = 'super_admin';

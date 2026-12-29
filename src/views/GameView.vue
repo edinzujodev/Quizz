@@ -250,7 +250,7 @@
 <script setup>
 import { ref, reactive, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
-import { supabase } from '../lib/supabase'
+import { db } from '../lib/db'
 import { applyMark, formatClock, getWinner, isGameOver, questionPoints } from '../lib/scoring'
 
 const route = useRoute()
@@ -447,8 +447,8 @@ onMounted(async () => {
   restore()
 
   const [quizRes, qsRes] = await Promise.all([
-    supabase.from('quizzes').select('name').eq('id', quizId).maybeSingle(),
-    supabase.from('quiz_sets').select('set_id').eq('quiz_id', quizId),
+    db.from('quizzes').select('name').eq('id', quizId).maybeSingle(),
+    db.from('quiz_sets').select('set_id').eq('quiz_id', quizId),
   ])
   const err = quizRes.error || qsRes.error
   if (err) {
@@ -460,8 +460,8 @@ onMounted(async () => {
     const setIds = qsRes.data.map((r) => r.set_id)
     if (setIds.length) {
       const [setsRes, qRes] = await Promise.all([
-        supabase.from('sets').select('id, name').in('id', setIds).order('name'),
-        supabase.from('questions').select('*').in('set_id', setIds).order('position'),
+        db.from('sets').select('id, name').in('id', setIds).order('name'),
+        db.from('questions').select('*').in('set_id', setIds).order('position'),
       ])
       if (setsRes.error || qRes.error) {
         loadError.value = (setsRes.error || qRes.error).message

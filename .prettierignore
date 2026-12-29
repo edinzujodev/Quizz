@@ -2,4 +2,4 @@ dist
 node_modules
 img
 package-lock.json
-supabase
+db

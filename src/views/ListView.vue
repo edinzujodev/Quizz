@@ -49,7 +49,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { supabase } from '../lib/supabase'
+import { db } from '../lib/db'
 import { notifyError } from '../lib/notify'
 
 const router = useRouter()
@@ -74,7 +74,7 @@ function formatDate(d) {
 }
 
 onMounted(async () => {
-  const { data, error } = await supabase
+  const { data, error } = await db
     .from('quiz_summaries')
     .select('*')
     .order('date', { ascending: false })

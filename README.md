@@ -1,7 +1,7 @@
 # QuizzCo
 
 A Jeopardy-style picture quiz for two teams. Hosts build quizzes from reusable sets of five
-questions (100–500 points), and play them on a shared screen. Built with Vue 3, Vite and Supabase.
+questions (100–500 points), and play them on a shared screen. Built with Vue 3, Vite and Neon (Postgres, Auth, Data API and Object Storage).
 
 <!-- Add a screenshot: save it as docs/screenshot.png and uncomment the next line. -->
 <!-- ![QuizzCo game board](docs/screenshot.png) -->
@@ -16,25 +16,41 @@ questions (100–500 points), and play them on a shared screen. Built with Vue 3
 
 ## Setup
 
-1. Create a project at [supabase.com](https://supabase.com).
-2. In the SQL editor, run these files in order:
-   1. `supabase/migrations/001_schema.sql` (tables, roles, row level security)
-   2. `supabase/migrations/002_functions_storage.sql` (save functions, quiz view, image bucket)
-   3. `supabase/seed.sql` (optional demo sets and quiz)
-3. Copy `.env.example` to `.env` and fill in your project URL and anon key
-   (Project settings → API).
-4. Install and run:
+1. Create a Vercel project for this repo and add a Neon database with Auth enabled:
+
+   ```sh
+   vercel link
+   vercel integration add neon --meta region=fra1 --meta auth=true
+   ```
+
+2. Turn on the Data API and create the public image bucket:
+
+   ```sh
+   npx neon login
+   npx neon data-api create --database neondb --auth-provider neon_auth
+   npx neon buckets create question-images --access-level public_read
+   ```
+
+3. Add `VITE_NEON_DATA_API_URL` to the Vercel project, with the same value as `NEON_DATA_API_URL`.
+4. In the Neon SQL editor, run these files in order:
+   1. `db/migrations/001_schema.sql` (tables, roles, row level security)
+   2. `db/migrations/002_functions_grants.sql` (save functions, quiz view, API access)
+   3. `db/seed.sql` (optional demo sets and quiz)
+5. Install and run. Use `vercel dev` instead of `npm run dev` to test image uploads locally,
+   because they need the function in `api/`.
 
    ```sh
    npm install
+   vercel env pull .env.local
    npm run dev
    ```
 
-5. Sign up in the app, then make yourself super admin by running this once in the SQL editor:
+6. Sign up in the app, then make yourself super admin by running this once in the SQL editor:
 
    ```sql
-   UPDATE profiles SET role = 'super_admin'
-     WHERE id = (SELECT id FROM auth.users WHERE email = 'you@example.com');
+   INSERT INTO profiles (id, role)
+     SELECT id, 'super_admin' FROM neon_auth."user" WHERE email = 'you@example.com'
+     ON CONFLICT (id) DO UPDATE SET role = 'super_admin';
    ```
 
 ## Scripts
@@ -50,13 +66,14 @@ questions (100–500 points), and play them on a shared screen. Built with Vue 3
 
 ## Deploying
 
-The app uses history-mode routing, so the host must serve `index.html` for every URL.
-Config is included for both common hosts:
+Run `vercel --prod`, then allow the site's address to use sign-in:
 
-- Netlify: `public/_redirects`
-- Vercel: `vercel.json`
+```sh
+npx neon neon-auth domain add https://your-site.vercel.app
+```
 
-Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the host's environment variables.
+`vercel.json` serves `index.html` for every page URL. Image uploads use a Vercel Function, so
+another host would need its own version of `api/upload-url.js`.
 
 ## Roles
 

@@ -306,7 +306,7 @@
 <script setup>
 import { ref, computed, reactive, onMounted, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
-import { supabase } from '../lib/supabase'
+import { db } from '../lib/db'
 import { user, isSuperAdmin } from '../lib/auth'
 import { notify, notifyError } from '../lib/notify'
 import { uploadImage } from '../lib/storage'
@@ -351,7 +351,7 @@ function patchSet(id, patch) {
 }
 
 async function fetchQuestions(setId) {
-  const { data, error } = await supabase
+  const { data, error } = await db
     .from('questions')
     .select('id, set_id, position, question, image, answer')
     .eq('set_id', setId)
@@ -374,7 +374,7 @@ async function toggleAnswers(set) {
 
 // ── Approval ────────────────────────────────────────────────────
 async function setStatus(set, status, rejection_reason = null) {
-  const { error } = await supabase
+  const { error } = await db
     .from('sets')
     .update({ status, rejection_reason })
     .eq('id', set.id)
@@ -409,7 +409,7 @@ async function saveRename(quiz) {
     renamingId.value = null
     return
   }
-  const { data, error } = await supabase
+  const { data, error } = await db
     .from('quizzes')
     .update({ name })
     .eq('id', quiz.id)
@@ -424,7 +424,7 @@ async function saveRename(quiz) {
 async function delQuiz(quiz) {
   if (!confirm(`Delete quiz "${quiz.name}"? This cannot be undone.`)) return
   // quiz_sets rows are removed by ON DELETE CASCADE
-  const { error } = await supabase.from('quizzes').delete().eq('id', quiz.id)
+  const { error } = await db.from('quizzes').delete().eq('id', quiz.id)
   if (error) return notifyError(error, 'Could not delete the quiz.')
   quizzes.value = quizzes.value.filter((q) => q.id !== quiz.id)
 }
@@ -503,7 +503,7 @@ async function saveSet() {
   setModal.saving = true
 
   // one database function saves the set and all five questions atomically
-  const { data: setId, error } = await supabase.rpc('save_set', {
+  const { data: setId, error } = await db.rpc('save_set', {
     p_set_id: setModal.id,
     p_name: setModal.name.trim(),
     p_questions: setModal.questions.map(({ question, image, answer }) => ({
@@ -517,7 +517,7 @@ async function saveSet() {
     return notifyError(error, 'Could not save the set.')
   }
 
-  const { data: saved, error: loadErr } = await supabase
+  const { data: saved, error: loadErr } = await db
     .from('sets')
     .select(SET_COLUMNS)
     .eq('id', setId)
@@ -535,18 +535,18 @@ async function saveSet() {
 
 async function delSet(set) {
   if (!confirm(`Delete set "${set.name}"? This cannot be undone.`)) return
-  const { error } = await supabase.from('sets').delete().eq('id', set.id)
+  const { error } = await db.from('sets').delete().eq('id', set.id)
   if (error) return notifyError(error, 'Could not delete the set.')
   allSets.value = allSets.value.filter((s) => s.id !== set.id)
 }
 
 // ── Load ────────────────────────────────────────────────────────
 onMounted(async () => {
-  let setsQuery = supabase
+  let setsQuery = db
     .from('sets')
     .select(SET_COLUMNS)
     .order('created_at', { ascending: false })
-  let quizQuery = supabase.from('quiz_summaries').select('*').order('date', { ascending: false })
+  let quizQuery = db.from('quiz_summaries').select('*').order('date', { ascending: false })
   if (!isSuperAdmin.value) {
     setsQuery = setsQuery.eq('created_by', user.value.id)
     quizQuery = quizQuery.eq('created_by', user.value.id)
@@ -562,7 +562,7 @@ onMounted(async () => {
   // the approval queue shows image links, so load questions for pending sets only
   const pendingIds = allSets.value.filter((s) => s.status === 'pending').map((s) => s.id)
   if (pendingIds.length) {
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from('questions')
       .select('id, set_id, position, question, image, answer')
       .in('set_id', pendingIds)

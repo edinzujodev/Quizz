@@ -1,4 +1,4 @@
--- QuizzCo — Seed data (run AFTER the files in supabase/migrations)
+-- QuizzCo — Seed data (run AFTER the files in db/migrations)
 -- Sets are inserted as 'approved' so they appear immediately in the demo quiz.
 
 -- ── Sets ─────────────────────────────────────────────────────

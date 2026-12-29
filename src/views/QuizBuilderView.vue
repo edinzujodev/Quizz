@@ -81,7 +81,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { supabase } from '../lib/supabase'
+import { db } from '../lib/db'
 import { user, isSuperAdmin } from '../lib/auth'
 import { notify, notifyError } from '../lib/notify'
 
@@ -111,7 +111,7 @@ function toggle(id) {
 async function togglePreview(set) {
   set.open = !set.open
   if (!set.open || set.questions) return
-  const { data, error } = await supabase
+  const { data, error } = await db
     .from('questions')
     .select('id, position, answer, image')
     .eq('set_id', set.id)
@@ -126,7 +126,7 @@ async function togglePreview(set) {
 async function save() {
   if (!quizName.value.trim() || !selected.value.size) return
   saving.value = true
-  const { data: id, error } = await supabase.rpc('save_quiz', {
+  const { data: id, error } = await db.rpc('save_quiz', {
     p_quiz_id: editId,
     p_name: quizName.value.trim(),
     p_set_ids: [...selected.value],
@@ -143,11 +143,11 @@ async function save() {
 }
 
 onMounted(async () => {
-  const requests = [supabase.from('sets').select('id, name').eq('status', 'approved').order('name')]
+  const requests = [db.from('sets').select('id, name').eq('status', 'approved').order('name')]
   if (editId) {
     requests.push(
-      supabase.from('quizzes').select('name, created_by').eq('id', editId).maybeSingle(),
-      supabase.from('quiz_sets').select('set_id').eq('quiz_id', editId)
+      db.from('quizzes').select('name, created_by').eq('id', editId).maybeSingle(),
+      db.from('quiz_sets').select('set_id').eq('quiz_id', editId)
     )
   }
   const [setsRes, quizRes, quizSetsRes] = await Promise.all(requests)

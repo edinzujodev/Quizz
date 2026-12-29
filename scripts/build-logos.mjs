@@ -1,4 +1,4 @@
-// Generates the self-hosted brand logos used by supabase/seed.sql.
+// Generates the self-hosted brand logos used by db/seed.sql.
 // Run: node scripts/build-logos.mjs
 import { mkdirSync, writeFileSync } from 'node:fs'
 import * as icons from 'simple-icons'
