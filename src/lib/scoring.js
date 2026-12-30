@@ -1,8 +1,51 @@
 export const MIN_TEAMS = 2
 export const MAX_TEAMS = 4
 
-export function questionPoints(position, doubled = false) {
-  return position * 100 * (doubled ? 2 : 1)
+// A golden question is worth three times as much; doubling it as well makes that six.
+export function questionPoints(position, { doubled = false, golden = false } = {}) {
+  return position * 100 * (doubled ? 2 : 1) * (golden ? 3 : 1)
+}
+
+// How many of each surprise are hidden on the board.
+export const SURPRISES = { blur: 3, gold: 3, bomb: 2 }
+const MAX_BLUR_POSITION = 2 // blurry pictures only on 100 and 200
+
+// Hides the surprises on random questions, never two on the same one.
+// Returns { questionId: 'blur' | 'gold' | 'bomb' }.
+export function placeSurprises(questions, random = Math.random) {
+  const free = [...questions]
+  const placed = {}
+  const place = (kind, fits) => {
+    for (let n = 0; n < SURPRISES[kind]; n++) {
+      const options = free.filter(fits)
+      if (!options.length) return
+      const pick = options[Math.floor(random() * options.length)]
+      placed[pick.id] = kind
+      free.splice(free.indexOf(pick), 1)
+    }
+  }
+  // blur goes first, because it fits on the fewest questions
+  place('blur', (q) => q.image && q.position <= MAX_BLUR_POSITION)
+  place('gold', () => true)
+  place('bomb', () => true)
+  return placed
+}
+
+// Works out who gets which points and which team the square belongs to.
+// `mode` is the power-up that changed who answers: 'steal', 'pass', 'together' or null,
+// and `other` is the second team in it.
+export function settle({ correct, points, bomb = false, current, mode = null, other = null }) {
+  const answering = mode === 'together' ? [current, other] : [mode ? other : current]
+  const changes = {}
+  if (correct) for (const id of answering) changes[id] = points
+  else if (bomb) for (const id of answering) changes[id] = -points
+
+  let owner = correct ? answering[0] : 'wrong'
+  if (!correct && mode === 'pass') {
+    changes[current] = points
+    owner = current
+  }
+  return { changes, owner }
 }
 
 // The index of the team that plays after the current one.

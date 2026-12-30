@@ -85,7 +85,7 @@
             <span class="team-score">{{ team.score.toLocaleString() }}</span>
             <div class="team-pus">
               <span
-                v-for="(pu, key) in t.powerups"
+                v-for="(pu, key) in powerupTexts"
                 :key="key"
                 class="pu-icon"
                 :class="puClass(team, key)"
@@ -166,12 +166,18 @@
         <div
           v-if="active"
           class="v-modal-bg backdrop"
-          :style="{ '--turn': answering.color }"
+          :style="{ '--turn': answering[0].color }"
           @click.self="closeQ"
         >
           <div class="q-modal" role="dialog" aria-modal="true" :aria-label="active.setName">
             <div class="q-bar">
-              <span class="q-team">{{ answering.name }}</span>
+              <span
+                v-for="team in answering"
+                :key="team.id"
+                class="q-team"
+                :style="{ background: team.color }"
+                >{{ team.name }}</span
+              >
               <span class="q-cat">{{ active.setName }}</span>
               <span class="q-pts">{{ t.points(points) }}</span>
               <span
@@ -186,44 +192,58 @@
               </button>
             </div>
 
+            <div v-if="surprise" class="surprise" :class="`surprise-${surprise}`">
+              <i class="bi" :class="SURPRISE_ICONS[surprise]"></i> {{ t.surprises[surprise] }}
+            </div>
+
             <div v-if="active.image" class="q-image">
-              <img :src="active.image" :alt="t.questionImage" />
+              <img
+                :key="active.id"
+                :src="active.image"
+                :alt="t.questionImage"
+                :class="{ blurred: surprise === 'blur' && !revealed, clearing: imageLoaded }"
+                :style="{ '--clear-time': `${timerSeconds || CLEAR_SECONDS}s` }"
+                @load="imageLoaded = true"
+              />
             </div>
             <p v-if="active.question" class="q-text" :class="{ 'q-text-only': !active.image }">
               {{ active.question }}
             </p>
 
-            <p v-if="hintId === active.id && !revealed" class="q-letters">
+            <p
+              v-if="spent?.id === active.id && spent.key === 'letter' && !revealed"
+              class="q-letters"
+            >
               {{ firstLetters(active.answer) }}
             </p>
 
-            <div v-if="!revealed && !stealer" class="q-powers">
+            <div v-if="picking" class="q-powers">
+              <span class="pick-label">{{ t.pickTeam[picking] }}</span>
               <button
-                v-for="key in ['letter', 'swap']"
+                v-for="team in pickOptions(picking)"
+                :key="team.id"
+                class="pu"
+                :style="{ '--c': team.color }"
+                @click="involve(picking, team)"
+              >
+                {{ team.name }}
+              </button>
+              <button class="btn-ghost" @click="picking = null">{{ t.cancel }}</button>
+            </div>
+            <div v-else-if="!revealed && !helper" class="q-powers">
+              <button
+                v-for="key in questionPowerups"
                 :key="key"
                 class="pu"
-                :class="puClass(current, key)"
+                :class="key === 'steal' ? 'pu-steal' : puClass(current, key)"
                 :style="{ '--c': current.color }"
                 :disabled="!canUse(key)"
                 :aria-describedby="`hint-${key}`"
-                @click="key === 'letter' ? showLetters() : swapQuestion()"
+                @click="usePowerup(key)"
               >
                 <i class="bi" :class="POWERUP_ICONS[key]"></i> {{ t.powerups[key].label }}
                 <span :id="`hint-${key}`" class="pu-hint" role="tooltip">{{
                   t.powerups[key].hint
-                }}</span>
-              </button>
-              <button
-                v-for="team in stealers"
-                :key="team.id"
-                class="pu pu-steal"
-                :style="{ '--c': team.color }"
-                :aria-describedby="`hint-steal-${team.id}`"
-                @click="steal(team)"
-              >
-                <i class="bi" :class="POWERUP_ICONS.steal"></i> {{ t.stealBy(team.name) }}
-                <span :id="`hint-steal-${team.id}`" class="pu-hint" role="tooltip">{{
-                  t.powerups.steal.hint
                 }}</span>
               </button>
             </div>
@@ -243,7 +263,8 @@
                   <kbd>1</kbd>
                 </button>
                 <button class="act act-wrong" @click="finish(false)">
-                  <i class="bi bi-x-lg"></i> {{ t.wrong }} <kbd>2</kbd>
+                  <i class="bi bi-x-lg"></i> {{ t.wrong }}
+                  <template v-if="surprise === 'bomb'">−{{ points }}</template> <kbd>2</kbd>
                 </button>
               </div>
             </template>
@@ -300,8 +321,10 @@ import {
   getWinners,
   isGameOver,
   nextTurn,
+  placeSurprises,
   questionPoints,
   rankTeams,
+  settle,
 } from '../lib/scoring'
 
 const route = useRoute()
@@ -314,8 +337,14 @@ const POWERUP_ICONS = {
   x2: 'bi-lightning-charge-fill',
   letter: 'bi-fonts',
   swap: 'bi-arrow-left-right',
+  chance: 'bi-arrow-repeat',
+  together: 'bi-people-fill',
+  pass: 'bi-box-arrow-right',
   steal: 'bi-hand-index-thumb-fill',
 }
+
+const SURPRISE_ICONS = { gold: 'bi-star-fill', bomb: 'bi-fire', blur: 'bi-eye-slash-fill' }
+const CLEAR_SECONDS = 25 // how long a blurry picture takes to clear without a timer
 
 const loading = ref(true)
 const notFound = ref(false)
@@ -332,7 +361,8 @@ const started = ref(false)
 const teams = ref([])
 const turn = ref(0)
 const questionStates = reactive({}) // question id → id of the team that scored, or 'wrong'
-const hintId = ref(null) // question whose first letters are shown
+const surprises = ref({}) // question id → 'gold', 'bomb' or 'blur'
+const spent = ref(null) // { id, key }: power-up the playing team already used on a question
 const swappedId = ref(null) // question that was just put back, closed for this turn
 const timerSeconds = ref(0)
 const language = ref('bs')
@@ -361,10 +391,11 @@ function restore() {
     teams.value = saved.teams
     turn.value = saved.turn
     if (GAME_TEXT[saved.language]) language.value = saved.language
-    hintId.value = saved.hintId ?? null
+    surprises.value = saved.surprises ?? {}
+    spent.value = saved.spent ?? null
     swappedId.value = saved.swappedId ?? null
-    // a refresh closes the open question, so an unfinished steal is given back
-    for (const team of teams.value) if (team.powerups.steal === true) team.powerups.steal = false
+    // a refresh closes the open question, so power-ups that were not played are given back
+    teams.value.forEach(giveBack)
     timerSeconds.value = saved.timerSeconds
     Object.assign(questionStates, saved.questionStates)
     // continue a game in progress; otherwise ask about the teams again
@@ -383,7 +414,8 @@ function persist() {
       JSON.stringify({
         teams: teams.value,
         turn: turn.value,
-        hintId: hintId.value,
+        surprises: surprises.value,
+        spent: spent.value,
         swappedId: swappedId.value,
         questionStates,
         timerSeconds: timerSeconds.value,
@@ -399,6 +431,7 @@ function startGame({ language: code, names }) {
   language.value = code
   teams.value = names.map((name, i) => makeTeam(name.trim() || t.value.teams[`t${i + 1}`], i))
   turn.value = 0
+  surprises.value = placeSurprises(questions.value)
   started.value = true
 }
 
@@ -407,7 +440,7 @@ function newGame() {
   for (const id of Object.keys(questionStates)) delete questionStates[id]
   teams.value = teams.value.map((team, i) => makeTeam(team.name, i))
   turn.value = 0
-  hintId.value = swappedId.value = null
+  spent.value = swappedId.value = null
   showResults.value = false
   started.value = false
 }
@@ -427,6 +460,8 @@ function fullscreen() {
 const active = ref(null)
 const revealed = ref(false)
 const showResults = ref(false)
+const imageLoaded = ref(false)
+const surprise = computed(() => surprises.value[active.value?.id])
 
 const getQ = (setId, position) =>
   questions.value.find((q) => q.set_id === setId && q.position === position)
@@ -448,14 +483,28 @@ function cellClass(setId, position) {
 
 // ── Power-ups ───────────────────────────────────────────────────
 // Each one works once per game, and a team can use only one per question.
-const stealer = computed(() => teams.value.find((team) => team.powerups.steal === true))
-const answering = computed(() => stealer.value ?? current.value)
+// 'steal', 'pass' and 'together' bring in a second team, kept here while the question is open.
+const helper = ref(null) // { key, team }
+const picking = ref(null) // power-up that is waiting for a team to be chosen
+
+const answering = computed(() => {
+  if (!helper.value) return [current.value]
+  const { key, team } = helper.value
+  return key === 'together' ? [current.value, team] : [team]
+})
 const points = computed(() =>
-  questionPoints(active.value.position, current.value.powerups.x2 === true)
+  questionPoints(active.value.position, {
+    doubled: current.value.powerups.x2 === true,
+    golden: surprise.value === 'gold',
+  })
 )
-const stealers = computed(() =>
-  teams.value.filter((team) => team !== current.value && !team.powerups.steal)
-)
+
+// With two teams, playing together would give both the same points, so it is left out.
+const powerupTexts = computed(() => {
+  const { together, ...others } = t.value.powerups
+  return teams.value.length > 2 ? { ...others, together } : others
+})
+const questionPowerups = computed(() => Object.keys(powerupTexts.value).filter((k) => k !== 'x2'))
 
 const puClass = (team, key) => ({
   on: team.powerups[key] === true,
@@ -465,9 +514,9 @@ const puClass = (team, key) => ({
 const note = ref(null)
 let noteTimer = null
 
-function announce(team, key) {
+function announce(team, key, other) {
   clearTimeout(noteTimer)
-  note.value = { text: t.value.powerupNotes[key](team.name), color: team.color }
+  note.value = { text: t.value.powerupNotes[key](team.name, other?.name), color: team.color }
   noteTimer = setTimeout(() => (note.value = null), NOTE_MS)
 }
 
@@ -479,32 +528,47 @@ function toggleDouble() {
   if (powerups.x2) announce(current.value, 'x2')
 }
 
+// Every other team that still has its steal, or every other team that can be picked.
+const pickOptions = (key) =>
+  teams.value.filter((team) => team !== current.value && (key !== 'steal' || !team.powerups.steal))
+
 function canUse(key) {
+  if (key === 'steal') return pickOptions(key).length > 0
   const { powerups } = current.value
-  if (powerups[key] || powerups.x2 === true || hintId.value === active.value.id) return false
-  if (key !== 'swap') return true
+  if (powerups[key] || powerups.x2 === true || spent.value?.id === active.value.id) return false
   // swapping needs another question to pick
-  return questions.value.filter((q) => !questionStates[q.id]).length > 1
+  return key !== 'swap' || questions.value.filter((q) => !questionStates[q.id]).length > 1
 }
 
-function showLetters() {
-  current.value.powerups.letter = 'used'
-  hintId.value = active.value.id
-  announce(current.value, 'letter')
+function usePowerup(key) {
+  if (['steal', 'together', 'pass'].includes(key)) {
+    const options = pickOptions(key)
+    if (options.length === 1) involve(key, options[0])
+    else picking.value = key
+    return
+  }
+  current.value.powerups[key] = 'used'
+  announce(current.value, key)
+  if (key === 'swap') {
+    swappedId.value = active.value.id
+    closeQ()
+  } else {
+    spent.value = { id: active.value.id, key }
+    if (key === 'chance') startTimer()
+  }
 }
 
-function swapQuestion() {
-  current.value.powerups.swap = 'used'
-  swappedId.value = active.value.id
-  announce(current.value, 'swap')
-  closeQ()
-}
-
-function steal(team) {
-  if (stealer.value) return
-  team.powerups.steal = true
-  announce(team, 'steal')
+function involve(key, team) {
+  const owner = key === 'steal' ? team : current.value
+  owner.powerups[key] = true
+  helper.value = { key, team }
+  picking.value = null
+  announce(owner, key, team)
   startTimer()
+}
+
+function giveBack({ powerups }) {
+  for (const key of ['steal', 'together', 'pass']) if (powerups[key] === true) powerups[key] = false
 }
 
 // ── Timer ───────────────────────────────────────────────────────
@@ -529,12 +593,14 @@ function startTimer() {
 // ── Questions and turns ─────────────────────────────────────────
 function openQ(setId, position) {
   revealed.value = false
+  imageLoaded.value = false
   active.value = getQ(setId, position)
   startTimer()
 }
 
 function reveal() {
   stopTimer()
+  picking.value = null
   revealed.value = true
 }
 
@@ -545,22 +611,33 @@ function giveTurn(index) {
 }
 
 // Closing without a result keeps the question open and the turn unchanged, and gives
-// back a steal that was not played.
+// back a power-up that was not played.
 function closeQ() {
   stopTimer()
-  if (stealer.value) stealer.value.powerups.steal = false
+  teams.value.forEach(giveBack)
+  helper.value = picking.value = null
   active.value = null
 }
 
-// Scores the answer of the team that played or stole, then moves to the next team.
+// Scores the answer, then moves to the next team.
 function finish(correct) {
   if (!active.value) return
-  const team = answering.value
-  if (correct) team.score += points.value
-  questionStates[active.value.id] = correct ? team.id : 'wrong'
-  if (current.value.powerups.x2 === true) current.value.powerups.x2 = 'used'
-  if (stealer.value) team.powerups.steal = 'used'
-  hintId.value = swappedId.value = null
+  const { changes, owner } = settle({
+    correct,
+    points: points.value,
+    bomb: surprise.value === 'bomb',
+    current: current.value.id,
+    mode: helper.value?.key,
+    other: helper.value?.team.id,
+  })
+  questionStates[active.value.id] = owner
+  for (const team of teams.value) {
+    team.score += changes[team.id] ?? 0
+    for (const key of Object.keys(team.powerups))
+      if (team.powerups[key] === true && (key !== 'x2' || team === current.value))
+        team.powerups[key] = 'used'
+  }
+  spent.value = swappedId.value = null
   closeQ()
   if (gameOver.value) showResults.value = true
   else turn.value = upNext.value
@@ -571,6 +648,7 @@ function onKey(e) {
   if (e.target.closest?.('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return
   if (e.key === 'Escape') {
     if (showResults.value) showResults.value = false
+    else if (picking.value) picking.value = null
     else closeQ()
   } else if (active.value && !revealed.value && e.key === ' ') {
     e.preventDefault()
@@ -585,9 +663,13 @@ function onKey(e) {
 onMounted(async () => {
   window.addEventListener('keydown', onKey)
   restore()
-  watch([teams, turn, hintId, swappedId, questionStates, timerSeconds, language], persist, {
-    deep: true,
-  })
+  watch(
+    [teams, turn, surprises, spent, swappedId, questionStates, timerSeconds, language],
+    persist,
+    {
+      deep: true,
+    }
+  )
 
   const [quizRes, qsRes] = await Promise.all([
     db.from('quizzes').select('name').eq('id', quizId).maybeSingle(),
@@ -847,13 +929,15 @@ button.badge:hover {
 }
 .team-pus {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 3px;
   margin-left: auto;
 }
 .pu-icon {
   position: relative;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   display: grid;
   place-items: center;
   background: rgba(255, 255, 255, 0.1);
@@ -1018,6 +1102,7 @@ button.badge:hover {
   display: flex;
   justify-content: center;
   background: #04060f;
+  overflow: hidden;
 }
 .q-image img {
   max-width: 100%;
@@ -1051,6 +1136,40 @@ button.badge:hover {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   vertical-align: middle;
+}
+.surprise {
+  padding: 0.35rem 1rem;
+  font-size: 1.1rem;
+  font-weight: 800;
+  text-align: center;
+}
+.surprise-gold {
+  background: var(--gold);
+  color: #000;
+}
+.surprise-bomb {
+  background: #b91c1c;
+  color: #fff;
+}
+.surprise-blur {
+  background: #334155;
+  color: #fff;
+}
+.q-image .blurred {
+  filter: blur(38px);
+}
+.q-image .blurred.clearing {
+  animation: clear-up var(--clear-time) linear forwards;
+}
+@keyframes clear-up {
+  to {
+    filter: blur(0);
+  }
+}
+.pick-label {
+  align-self: center;
+  color: #fff;
+  font-weight: 700;
 }
 .q-letters {
   margin: 0;

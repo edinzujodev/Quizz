@@ -10,7 +10,8 @@ questions (100–500 points), and play them on a shared screen. Built with Vue 3
 
 - Two to four teams take turns; the board shows who plays now and who is next
 - Game board in English or Bosnian with team names, scores, an optional answer timer and a winner screen
-- Four power-ups per team, each usable once: double points, first letter, swap and steal
+- Seven power-ups per team, each usable once: double points, first letter, swap, second chance, together, pass it on and steal
+- Hidden surprises in new places every game: three golden questions, two bombs and three blurry pictures
 - Game progress is saved in the browser, so a refresh does not lose the board
 - Keyboard shortcuts: `Space` reveal, `1` correct, `2` or `W` wrong, `Esc` close
 - Editors submit question sets (with image upload) for review; super admins approve or reject them with a reason
