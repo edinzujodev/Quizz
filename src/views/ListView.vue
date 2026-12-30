@@ -1,10 +1,5 @@
 <template>
   <div class="page">
-    <div class="list-head">
-      <h1 class="list-title">Select a Quiz</h1>
-      <p class="list-sub">Choose a quiz below to start playing</p>
-    </div>
-
     <input
       v-model="search"
       class="f-input search-bar"
@@ -85,22 +80,6 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.list-head {
-  margin-bottom: 1.8rem;
-}
-.list-title {
-  font-family: 'Bebas Neue', sans-serif;
-  font-size: 2.6rem;
-  letter-spacing: 0.08em;
-  color: #fff;
-  line-height: 1;
-}
-.list-sub {
-  color: var(--muted);
-  margin-top: 0.3rem;
-  font-size: 0.9rem;
-}
-
 .search-bar {
   max-width: 420px;
   margin-bottom: 2rem;

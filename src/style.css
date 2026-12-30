@@ -62,7 +62,10 @@ body {
   backdrop-filter: blur(4px);
 }
 
+/* never taller than the screen: the body scrolls, the title and buttons stay visible */
 .v-modal {
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
   background: #0f1729;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 16px;
