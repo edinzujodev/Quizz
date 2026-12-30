@@ -94,23 +94,7 @@
             </template>
           </div>
           <div class="team-bottom">
-            <button
-              class="score-btn"
-              :title="t.removePoints"
-              :aria-label="t.removePoints"
-              @click="team.score -= 100"
-            >
-              −
-            </button>
             <span class="team-score">{{ team.score.toLocaleString() }}</span>
-            <button
-              class="score-btn"
-              :title="t.addPoints"
-              :aria-label="t.addPoints"
-              @click="team.score += 100"
-            >
-              +
-            </button>
             <div class="team-pus">
               <button
                 v-for="(pu, key) in t.powerups"
@@ -759,21 +743,6 @@ button.badge:hover {
   font-size: 2.2rem;
   line-height: 1.1;
   text-align: center;
-  color: #fff;
-}
-.score-btn {
-  width: 26px;
-  height: 26px;
-  background: rgba(255, 255, 255, 0.08);
-  border: none;
-  border-radius: 7px;
-  color: #cbd5e1;
-  font-size: 1rem;
-  line-height: 1;
-  cursor: pointer;
-}
-.score-btn:hover {
-  background: rgba(255, 255, 255, 0.2);
   color: #fff;
 }
 .team-pus {
