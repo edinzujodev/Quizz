@@ -201,9 +201,7 @@
                 :key="active.id"
                 :src="active.image"
                 :alt="t.questionImage"
-                :class="{ blurred: surprise === 'blur' && !revealed, clearing: imageLoaded }"
-                :style="{ '--clear-time': `${timerSeconds || CLEAR_SECONDS}s` }"
-                @load="imageLoaded = true"
+                :class="{ blurred: surprise === 'blur' && !revealed }"
               />
             </div>
             <p v-if="active.question" class="q-text" :class="{ 'q-text-only': !active.image }">
@@ -343,7 +341,6 @@ const POWERUP_ICONS = {
 }
 
 const SURPRISE_ICONS = { gold: 'bi-star-fill', bomb: 'bi-fire', blur: 'bi-eye-slash-fill' }
-const CLEAR_SECONDS = 25 // how long a blurry picture takes to clear without a timer
 
 const loading = ref(true)
 const notFound = ref(false)
@@ -459,7 +456,6 @@ function fullscreen() {
 const active = ref(null)
 const revealed = ref(false)
 const showResults = ref(false)
-const imageLoaded = ref(false)
 const surprise = computed(() => surprises.value[active.value?.id])
 
 const getQ = (setId, position) =>
@@ -592,7 +588,6 @@ function startTimer() {
 // ── Questions and turns ─────────────────────────────────────────
 function openQ(setId, position) {
   revealed.value = false
-  imageLoaded.value = false
   active.value = getQ(setId, position)
   startTimer()
 }
@@ -1154,16 +1149,9 @@ button.badge:hover {
   background: #334155;
   color: #fff;
 }
+/* relative to the screen height, so it looks equally blurry on a laptop and a TV */
 .q-image .blurred {
-  filter: blur(38px);
-}
-.q-image .blurred.clearing {
-  animation: clear-up var(--clear-time) linear forwards;
-}
-@keyframes clear-up {
-  to {
-    filter: blur(0);
-  }
+  filter: blur(2.6vh);
 }
 .pick-label {
   align-self: center;
