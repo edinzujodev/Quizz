@@ -183,7 +183,7 @@
       <div v-if="askSetup" class="v-modal-bg backdrop">
         <GameSetup
           :quiz-name="quizName"
-          :initial-language="language"
+          :language="language"
           :initial-names="teams.map((team) => team.name)"
           @start="startGame"
         />
@@ -397,8 +397,7 @@ function setLanguage(code) {
   for (const team of teams.value) team.name = translateTeamName(team.name, team.id, code)
 }
 
-function startGame({ language: code, names }) {
-  language.value = code
+function startGame(names) {
   teams.value = names.map((name, i) => makeTeam(name.trim() || t.value.teams[`t${i + 1}`], i))
   turn.value = 0
   started.value = true
