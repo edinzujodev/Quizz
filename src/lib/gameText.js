@@ -66,9 +66,9 @@ export const GAME_TEXT = {
     },
     cancel: 'Cancel',
     surprises: {
-      gold: 'Golden question: triple points!',
-      bomb: 'Bomb: a wrong answer costs you the points!',
-      blur: 'Blurry picture: can you still recognise it?',
+      gold: { title: 'Golden question', text: 'Worth triple points!' },
+      bomb: { title: 'Bomb', text: 'A wrong answer takes points away!' },
+      blur: { title: 'Blurry picture', text: 'Can you still recognise it?' },
     },
     hidden: ({ gold, bomb, blur }) =>
       `Hidden on the board: ${gold} golden questions, ${bomb} bombs and ${blur} blurry pictures`,
@@ -144,9 +144,9 @@ export const GAME_TEXT = {
     },
     cancel: 'Odustani',
     surprises: {
-      gold: 'Zlatno pitanje: trostruki bodovi!',
-      bomb: 'Bomba: za netačan odgovor gubite bodove!',
-      blur: 'Mutna slika: možete li je prepoznati?',
+      gold: { title: 'Zlatno pitanje', text: 'Vrijedi trostruko!' },
+      bomb: { title: 'Bomba', text: 'Netačan odgovor oduzima bodove!' },
+      blur: { title: 'Mutna slika', text: 'Možete li je prepoznati?' },
     },
     hidden: ({ gold, bomb, blur }) =>
       `Skriveno na tabli: zlatna pitanja (${gold}), bombe (${bomb}) i mutne slike (${blur})`,

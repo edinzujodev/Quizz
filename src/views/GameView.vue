@@ -169,7 +169,22 @@
           :style="{ '--turn': answering[0].color }"
           @click.self="closeQ"
         >
-          <div class="q-modal" role="dialog" aria-modal="true" :aria-label="active.setName">
+          <div
+            class="q-modal"
+            :class="surprise && `has-surprise is-${surprise}`"
+            role="dialog"
+            aria-modal="true"
+            :aria-label="active.setName"
+          >
+            <!-- covers the question for a moment, so nobody misses the surprise -->
+            <Transition name="fade">
+              <button v-if="intro" class="intro" @click="endIntro">
+                <span class="intro-icon" aria-hidden="true">{{ SURPRISE_ICONS[surprise] }}</span>
+                <span class="intro-title">{{ t.surprises[surprise].title }}</span>
+                <span class="intro-text">{{ t.surprises[surprise].text }}</span>
+              </button>
+            </Transition>
+
             <div class="q-bar">
               <span
                 v-for="team in answering"
@@ -192,8 +207,12 @@
               </button>
             </div>
 
-            <div v-if="surprise" class="surprise" :class="`surprise-${surprise}`">
-              <i class="bi" :class="SURPRISE_ICONS[surprise]"></i> {{ t.surprises[surprise] }}
+            <div v-if="surprise" class="surprise" role="status">
+              <span class="surprise-icon" aria-hidden="true">{{ SURPRISE_ICONS[surprise] }}</span>
+              <span class="surprise-title">{{ t.surprises[surprise].title }}</span>
+              <span class="surprise-text">{{ t.surprises[surprise].text }}</span>
+              <span v-if="surprise === 'gold'" class="surprise-value">×3</span>
+              <span v-else-if="surprise === 'bomb'" class="surprise-value">−{{ points }}</span>
             </div>
 
             <div v-if="active.image" class="q-image">
@@ -340,7 +359,8 @@ const POWERUP_ICONS = {
   steal: 'bi-hand-index-thumb-fill',
 }
 
-const SURPRISE_ICONS = { gold: 'bi-star-fill', bomb: 'bi-fire', blur: 'bi-eye-slash-fill' }
+const SURPRISE_ICONS = { gold: '💎', bomb: '💣', blur: '👓' }
+const INTRO_MS = 2200
 
 const loading = ref(true)
 const notFound = ref(false)
@@ -586,9 +606,21 @@ function startTimer() {
 }
 
 // ── Questions and turns ─────────────────────────────────────────
+const intro = ref(false) // the surprise is being announced
+let introTimer = null
+
 function openQ(setId, position) {
   revealed.value = false
   active.value = getQ(setId, position)
+  if (!surprise.value) return startTimer()
+  intro.value = true
+  introTimer = setTimeout(endIntro, INTRO_MS)
+}
+
+// The answer timer only starts once the question can be seen.
+function endIntro() {
+  clearTimeout(introTimer)
+  intro.value = false
   startTimer()
 }
 
@@ -608,6 +640,8 @@ function giveTurn(index) {
 // back a power-up that was not played.
 function closeQ() {
   stopTimer()
+  clearTimeout(introTimer)
+  intro.value = false
   teams.value.forEach(giveBack)
   helper.value = picking.value = null
   active.value = null
@@ -646,7 +680,8 @@ function onKey(e) {
     else closeQ()
   } else if (active.value && !revealed.value && e.key === ' ') {
     e.preventDefault()
-    reveal()
+    if (intro.value) endIntro()
+    else reveal()
   } else if (active.value && revealed.value) {
     if (e.key === '1') finish(true)
     else if (e.key === '2' || e.key.toLowerCase() === 'w') finish(false)
@@ -697,6 +732,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  clearTimeout(introTimer)
   window.removeEventListener('keydown', onKey)
   clearTimeout(noteTimer)
   stopTimer()
@@ -1131,27 +1167,117 @@ button.badge:hover {
   text-transform: uppercase;
   vertical-align: middle;
 }
+/* --s is the surprise's own colour, --on-s the text colour on top of it */
+.is-gold {
+  --s: #f5c518;
+  --on-s: #1a1300;
+}
+.is-bomb {
+  --s: #dc2626;
+  --on-s: #fff;
+}
+.is-blur {
+  --s: #0e7490;
+  --on-s: #fff;
+}
+.has-surprise {
+  position: relative;
+  border: 5px solid var(--s);
+  background: color-mix(in srgb, var(--s) 14%, #080c1e);
+  animation: glow 1.3s ease-in-out infinite alternate;
+}
+@keyframes glow {
+  from {
+    box-shadow: 0 0 25px var(--s);
+  }
+  to {
+    box-shadow: 0 0 95px var(--s);
+  }
+}
+.has-surprise .q-image img {
+  height: 47vh;
+}
 .surprise {
-  padding: 0.35rem 1rem;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.9rem;
+  padding: 0.35rem 1.1rem;
+  background: var(--s);
+  color: var(--on-s);
+}
+.surprise-icon {
+  font-size: 1.9rem;
+  line-height: 1.2;
+}
+.surprise-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2.2rem;
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+.surprise-text {
   font-size: 1.1rem;
+  font-weight: 700;
+}
+.surprise-value {
+  margin-left: auto;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2.6rem;
+  line-height: 1;
+}
+.intro {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border: none;
+  background: radial-gradient(circle, var(--s) 20%, color-mix(in srgb, var(--s) 45%, #000) 100%);
+  color: var(--on-s);
+  cursor: pointer;
+}
+.intro-icon {
+  font-size: clamp(5rem, 22vh, 13rem);
+  line-height: 1.1;
+  animation: pop 0.6s cubic-bezier(0.2, 1.8, 0.4, 1) both;
+}
+.is-bomb .intro-icon {
+  animation:
+    pop 0.6s cubic-bezier(0.2, 1.8, 0.4, 1) both,
+    shake 0.14s linear 0.6s infinite alternate;
+}
+.intro-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(3.4rem, 9vw, 7.5rem);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  animation: pop 0.6s 0.12s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.intro-text {
+  font-size: clamp(1.2rem, 2.6vw, 2.1rem);
   font-weight: 800;
-  text-align: center;
 }
-.surprise-gold {
-  background: var(--gold);
-  color: #000;
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.2) rotate(-12deg);
+  }
 }
-.surprise-bomb {
-  background: #b91c1c;
-  color: #fff;
-}
-.surprise-blur {
-  background: #334155;
-  color: #fff;
+@keyframes shake {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(7deg);
+  }
 }
 /* relative to the screen height, so it looks equally blurry on a laptop and a TV */
 .q-image .blurred {
-  filter: blur(2.6vh);
+  filter: blur(1.4vh);
 }
 .pick-label {
   align-self: center;
@@ -1324,6 +1450,7 @@ kbd {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+    animation: none !important;
   }
 }
 
