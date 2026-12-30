@@ -74,7 +74,7 @@
                 :class="{ 'badge-next': i === upNext }"
                 :title="t.giveTurn(team.name)"
                 :aria-label="t.giveTurn(team.name)"
-                @click="turn = i"
+                @click="giveTurn(i)"
               >
                 <template v-if="i === upNext">{{ t.upNext }}</template>
                 <i v-else class="bi bi-play-fill"></i>
@@ -440,7 +440,8 @@ const cellTeam = (setId, position) =>
   teams.value.find((team) => team.id === questionStates[getQ(setId, position)?.id])
 
 function cellClass(setId, position) {
-  if (swappedId.value && getQ(setId, position)?.id === swappedId.value) return 'cell-swapped'
+  if (swappedId.value && getQ(setId, position)?.id === swappedId.value)
+    return 'cell-open cell-swapped'
   if (isOpen(setId, position)) return 'cell-open'
   return cellTeam(setId, position) ? 'cell-won' : 'cell-done'
 }
@@ -535,6 +536,12 @@ function openQ(setId, position) {
 function reveal() {
   stopTimer()
   revealed.value = true
+}
+
+// Hands the turn over by hand. A question that was swapped is open to the next team.
+function giveTurn(index) {
+  turn.value = index
+  swappedId.value = null
 }
 
 // Closing without a result keeps the question open and the turn unchanged, and gives
@@ -931,15 +938,17 @@ button.badge:hover {
     transform 0.12s,
     filter 0.12s;
 }
-.cell-open:hover,
+.cell-open:hover:enabled,
 .cell-open:focus-visible {
   filter: brightness(1.2);
   transform: scale(1.03);
   outline: 3px solid var(--turn);
 }
+/* still in the game, only not for the team that swapped it */
 .cell-swapped {
-  background: rgba(46, 75, 224, 0.15);
-  color: #475569;
+  outline: 3px dashed var(--gold);
+  outline-offset: -6px;
+  cursor: not-allowed;
 }
 .cell-won {
   background: color-mix(in srgb, var(--c) 28%, #0a0f28);

@@ -16,7 +16,10 @@ export const GAME_TEXT = {
         hint: 'Turn on before you open a question. It is worth double, but this is used up even if you are wrong.',
       },
       letter: { label: 'First letter', hint: 'Shows the first letter of each word in the answer.' },
-      swap: { label: 'Swap', hint: 'Puts this question back, and you pick a different one.' },
+      swap: {
+        label: 'Swap',
+        hint: 'Puts this question back for the other teams, and you pick a different one.',
+      },
       steal: {
         label: 'Steal',
         hint: 'Answer instead of the team that is playing, before the answer is shown. If you are right, the points are yours.',
@@ -70,7 +73,10 @@ export const GAME_TEXT = {
         hint: 'Uključite prije otvaranja pitanja. Pitanje vrijedi duplo, ali pomoć se troši i ako pogriješite.',
       },
       letter: { label: 'Prvo slovo', hint: 'Prikazuje prvo slovo svake riječi u odgovoru.' },
-      swap: { label: 'Zamjena', hint: 'Vraća ovo pitanje na tablu, a vi birate drugo.' },
+      swap: {
+        label: 'Zamjena',
+        hint: 'Vraća ovo pitanje na tablu za druge timove, a vi birate drugo.',
+      },
       steal: {
         label: 'Krađa',
         hint: 'Odgovorite umjesto tima na potezu, prije nego što se prikaže odgovor. Ako pogodite, bodovi su vaši.',
