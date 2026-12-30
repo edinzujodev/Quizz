@@ -44,7 +44,7 @@
           <button class="tool" :title="t.fullscreen" :aria-label="t.fullscreen" @click="fullscreen">
             <i class="bi bi-arrows-fullscreen"></i>
           </button>
-          <button class="tool" :title="t.reset" :aria-label="t.reset" @click="resetGame">
+          <button class="tool" :title="t.reset" :aria-label="t.reset" @click="askReset = true">
             <i class="bi bi-arrow-counterclockwise"></i>
           </button>
         </div>
@@ -296,6 +296,27 @@
         </div>
       </Transition>
 
+      <!-- ── Restart ──────────────────────────────────────────── -->
+      <Transition name="fade">
+        <div v-if="askReset" class="v-modal-bg backdrop" @click.self="askReset = false">
+          <div class="results" role="alertdialog" aria-modal="true" aria-labelledby="reset-title">
+            <i class="bi bi-arrow-counterclockwise results-cup" aria-hidden="true"></i>
+            <h2 id="reset-title" class="results-title">{{ t.resetTitle }}</h2>
+            <p class="reset-text">{{ t.resetText }}</p>
+            <div class="results-actions">
+              <button
+                class="act act-wrong"
+                @vue:mounted="({ el }) => el.focus()"
+                @click="askReset = false"
+              >
+                {{ t.cancel }}
+              </button>
+              <button class="act act-reset" @click="newGame">{{ t.resetConfirm }}</button>
+            </div>
+          </div>
+        </div>
+      </Transition>
+
       <!-- ── Final results ────────────────────────────────────── -->
       <Transition name="fade">
         <div v-if="showResults" class="v-modal-bg backdrop" @click.self="showResults = false">
@@ -457,12 +478,8 @@ function newGame() {
   teams.value = teams.value.map((team, i) => makeTeam(team.name, i))
   turn.value = 0
   spent.value = swappedId.value = null
-  showResults.value = false
+  showResults.value = askReset.value = false
   started.value = false
-}
-
-function resetGame() {
-  if (confirm(t.value.confirmReset)) newGame()
 }
 
 function fullscreen() {
@@ -476,6 +493,7 @@ function fullscreen() {
 const active = ref(null)
 const revealed = ref(false)
 const showResults = ref(false)
+const askReset = ref(false)
 const surprise = computed(() => surprises.value[active.value?.id])
 
 const getQ = (setId, position) =>
@@ -675,7 +693,8 @@ function finish(correct) {
 function onKey(e) {
   if (e.target.closest?.('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return
   if (e.key === 'Escape') {
-    if (showResults.value) showResults.value = false
+    if (askReset.value) askReset.value = false
+    else if (showResults.value) showResults.value = false
     else if (picking.value) picking.value = null
     else closeQ()
   } else if (active.value && !revealed.value && e.key === ' ') {
@@ -1337,6 +1356,9 @@ button.badge:hover {
 .act-correct {
   background: #15803d;
 }
+.act-reset {
+  background: #b91c1c;
+}
 .act-wrong {
   background: #334155;
 }
@@ -1389,6 +1411,11 @@ kbd {
   font-family: 'Bebas Neue', sans-serif;
   font-size: 2.8rem;
   line-height: 1.1;
+}
+.reset-text {
+  margin: -0.4rem 0 1.5rem;
+  color: #cbd5e1;
+  font-size: 1.1rem;
 }
 .results-list {
   display: grid;
