@@ -32,7 +32,7 @@ export function placeSurprises(questions, random = Math.random) {
 }
 
 // Works out who gets which points and which team the square belongs to.
-// `mode` is the power-up that changed who answers: 'steal', 'pass', 'together' or null,
+// `mode` is the power-up that changed who answers: 'steal', 'together' or null,
 // and `other` is the second team in it.
 export function settle({ correct, points, bomb = false, current, mode = null, other = null }) {
   const answering = mode === 'together' ? [current, other] : [mode ? other : current]
@@ -40,12 +40,7 @@ export function settle({ correct, points, bomb = false, current, mode = null, ot
   if (correct) for (const id of answering) changes[id] = points
   else if (bomb) for (const id of answering) changes[id] = -points
 
-  let owner = correct ? answering[0] : 'wrong'
-  if (!correct && mode === 'pass') {
-    changes[current] = points
-    owner = current
-  }
-  return { changes, owner }
+  return { changes, owner: correct ? answering[0] : 'wrong' }
 }
 
 // The index of the team that plays after the current one.

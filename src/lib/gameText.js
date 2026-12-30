@@ -28,10 +28,6 @@ export const GAME_TEXT = {
         label: 'Together',
         hint: 'Pick a team to help you. If you are right, both teams get all the points.',
       },
-      pass: {
-        label: 'Pass it on',
-        hint: 'Another team must answer. If they are wrong, you get the points. If they are right, they do.',
-      },
       steal: {
         label: 'Steal',
         hint: 'Answer instead of the team that is playing, before the answer is shown. If you are right, the points are yours.',
@@ -44,7 +40,6 @@ export const GAME_TEXT = {
       steal: (name) => `${name} is stealing the question!`,
       chance: (name) => `${name} gets a second chance!`,
       together: (name, other) => `${name} and ${other} play together!`,
-      pass: (name, other) => `${name} passes the question to ${other}!`,
     },
     timerHint: 'Answer timer',
     noTimer: 'No timer',
@@ -68,7 +63,6 @@ export const GAME_TEXT = {
     pickTeam: {
       steal: 'Who is stealing?',
       together: 'Who do you want to play with?',
-      pass: 'Who has to answer?',
     },
     cancel: 'Cancel',
     surprises: {
@@ -112,10 +106,6 @@ export const GAME_TEXT = {
         label: 'Zajedno',
         hint: 'Odaberite tim koji će vam pomoći. Ako pogodite, oba tima dobijaju sve bodove.',
       },
-      pass: {
-        label: 'Prebaci',
-        hint: 'Drugi tim mora odgovoriti. Ako pogriješi, bodovi su vaši. Ako pogodi, bodovi su njegovi.',
-      },
       steal: {
         label: 'Krađa',
         hint: 'Odgovorite umjesto tima na potezu, prije nego što se prikaže odgovor. Ako pogodite, bodovi su vaši.',
@@ -128,7 +118,6 @@ export const GAME_TEXT = {
       steal: (name) => `${name} krade pitanje!`,
       chance: (name) => `${name} ima još jednu šansu!`,
       together: (name, other) => `${name} i ${other} igraju zajedno!`,
-      pass: (name, other) => `${name} prebacuje pitanje: ${other}!`,
     },
     timerHint: 'Vrijeme za odgovor',
     noTimer: 'Bez tajmera',
@@ -152,7 +141,6 @@ export const GAME_TEXT = {
     pickTeam: {
       steal: 'Ko krade pitanje?',
       together: 'S kim želite igrati?',
-      pass: 'Ko mora odgovoriti?',
     },
     cancel: 'Odustani',
     surprises: {

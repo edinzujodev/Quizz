@@ -339,7 +339,6 @@ const POWERUP_ICONS = {
   swap: 'bi-arrow-left-right',
   chance: 'bi-arrow-repeat',
   together: 'bi-people-fill',
-  pass: 'bi-box-arrow-right',
   steal: 'bi-hand-index-thumb-fill',
 }
 
@@ -483,7 +482,7 @@ function cellClass(setId, position) {
 
 // ── Power-ups ───────────────────────────────────────────────────
 // Each one works once per game, and a team can use only one per question.
-// 'steal', 'pass' and 'together' bring in a second team, kept here while the question is open.
+// 'steal' and 'together' bring in a second team, kept here while the question is open.
 const helper = ref(null) // { key, team }
 const picking = ref(null) // power-up that is waiting for a team to be chosen
 
@@ -541,7 +540,7 @@ function canUse(key) {
 }
 
 function usePowerup(key) {
-  if (['steal', 'together', 'pass'].includes(key)) {
+  if (key === 'steal' || key === 'together') {
     const options = pickOptions(key)
     if (options.length === 1) involve(key, options[0])
     else picking.value = key
@@ -568,7 +567,7 @@ function involve(key, team) {
 }
 
 function giveBack({ powerups }) {
-  for (const key of ['steal', 'together', 'pass']) if (powerups[key] === true) powerups[key] = false
+  for (const key of ['steal', 'together']) if (powerups[key] === true) powerups[key] = false
 }
 
 // ── Timer ───────────────────────────────────────────────────────

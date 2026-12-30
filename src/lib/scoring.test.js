@@ -75,11 +75,6 @@ describe('settle', () => {
     expect(settle({ ...play, correct: true })).toEqual({ changes: { t2: 300 }, owner: 't2' })
     expect(settle({ ...play, correct: false })).toEqual({ changes: {}, owner: 'wrong' })
   })
-  it('pays the team that passed the question on when the other one is wrong', () => {
-    const play = { ...base, mode: 'pass', other: 't2' }
-    expect(settle({ ...play, correct: true })).toEqual({ changes: { t2: 300 }, owner: 't2' })
-    expect(settle({ ...play, correct: false })).toEqual({ changes: { t1: 300 }, owner: 't1' })
-  })
   it('takes points from everyone who answered a bomb wrong', () => {
     const bomb = { ...base, bomb: true, correct: false }
     expect(settle(bomb)).toEqual({ changes: { t1: -300 }, owner: 'wrong' })
@@ -87,7 +82,7 @@ describe('settle', () => {
       t1: -300,
       t2: -300,
     })
-    expect(settle({ ...bomb, mode: 'pass', other: 't2' }).changes).toEqual({ t1: 300, t2: -300 })
+    expect(settle({ ...bomb, mode: 'steal', other: 't2' }).changes).toEqual({ t2: -300 })
   })
 })
 
