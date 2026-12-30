@@ -1,5 +1,5 @@
 <template>
-  <header class="navbar">
+  <header class="navbar" :class="{ 'navbar-game': route.path.startsWith('/game/') }">
     <RouterLink class="nav-brand" to="/"> <span class="brand-q">Q</span>uizzCo </RouterLink>
     <nav class="nav-links">
       <RouterLink to="/">Play</RouterLink>
@@ -36,11 +36,12 @@
 </template>
 
 <script setup>
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { user, isSuperAdmin, signOut } from './lib/auth'
 import { toast } from './lib/notify'
 import { canGenerate } from './lib/generate'
 
+const route = useRoute()
 const router = useRouter()
 
 async function logout() {
@@ -62,6 +63,16 @@ async function logout() {
   z-index: 100;
   flex-shrink: 0;
   gap: 1rem;
+}
+
+/* In full screen the game gets the whole screen: first rule for the button, second for F11. */
+html:fullscreen .navbar-game {
+  display: none;
+}
+@media (display-mode: fullscreen) {
+  .navbar-game {
+    display: none;
+  }
 }
 
 .nav-brand {

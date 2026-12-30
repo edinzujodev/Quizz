@@ -553,6 +553,16 @@ onBeforeUnmount(() => {
   background: radial-gradient(ellipse at top, #101a4d, var(--bg) 65%);
 }
 
+/* the top bar is hidden in full screen, see App.vue */
+html:fullscreen .game {
+  height: 100vh;
+}
+@media (display-mode: fullscreen) {
+  .game {
+    height: 100vh;
+  }
+}
+
 /* ── Turn bar ── */
 .turn-bar {
   position: relative;
