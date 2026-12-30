@@ -255,16 +255,6 @@
         </div>
       </Transition>
 
-      <!-- ── Next team, shown briefly after each question ─────── -->
-      <Transition name="fade">
-        <div v-if="splash" class="splash" :style="{ '--turn': current.color }" aria-hidden="true">
-          <div class="splash-band">
-            <span class="turn-label">{{ t.onTurn }}</span>
-            <span class="splash-name">{{ current.name }}</span>
-          </div>
-        </div>
-      </Transition>
-
       <!-- ── Final results ────────────────────────────────────── -->
       <Transition name="fade">
         <div v-if="showResults" class="v-modal-bg backdrop" @click.self="showResults = false">
@@ -314,7 +304,6 @@ const route = useRoute()
 const quizId = route.params.id
 const STORAGE_KEY = `quizz:game:${quizId}`
 const LANGUAGE_KEY = 'quizz:language'
-const SPLASH_MS = 1800
 const TIMER_OPTIONS = [0, 15, 30, 60]
 const POWERUP_ICONS = {
   swap: 'bi-arrow-left-right',
@@ -401,7 +390,6 @@ function startGame(names) {
   teams.value = names.map((name, i) => makeTeam(name.trim() || t.value.teams[`t${i + 1}`], i))
   turn.value = 0
   started.value = true
-  announceTurn()
 }
 
 // Clears the board and opens the setup again, with the same teams filled in.
@@ -479,18 +467,8 @@ function startTimer() {
   }, 1000)
 }
 
-// ── Turns ───────────────────────────────────────────────────────
-const splash = ref(false)
-let splashTimer = null
-
-function announceTurn() {
-  clearTimeout(splashTimer)
-  splash.value = true
-  splashTimer = setTimeout(() => (splash.value = false), SPLASH_MS)
-}
-
+// ── Questions and turns ─────────────────────────────────────────
 function openQ(setId, position) {
-  splash.value = false
   revealed.value = false
   active.value = getQ(setId, position)
   startTimer()
@@ -521,7 +499,6 @@ function finish(scorer, stolen = false) {
     showResults.value = true
   } else {
     turn.value = upNext.value
-    announceTurn()
   }
 }
 
@@ -580,7 +557,6 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
   stopTimer()
-  clearTimeout(splashTimer)
 })
 </script>
 
@@ -1039,33 +1015,6 @@ kbd {
   color: inherit;
   font-family: inherit;
   font-size: 0.8rem;
-}
-
-/* ── Next team ── */
-.splash {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  background: rgba(6, 9, 26, 0.55);
-  pointer-events: none;
-}
-.splash-band {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 2rem 1rem;
-  background: color-mix(in srgb, var(--turn) 85%, #000);
-  box-shadow: 0 0 80px var(--turn);
-}
-.splash-name {
-  color: #fff;
-  font-family: 'Bebas Neue', sans-serif;
-  font-size: clamp(3.5rem, 11vw, 8rem);
-  line-height: 1;
-  text-align: center;
 }
 
 /* ── Results ── */
