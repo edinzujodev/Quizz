@@ -72,8 +72,6 @@ export const GAME_TEXT = {
       bomb: { title: 'Bomb', text: 'A wrong answer takes points away!' },
       blur: { title: 'Blurry picture', text: 'Can you still recognise it?' },
     },
-    hidden: ({ gold, bomb, blur }) =>
-      `Hidden on the board: ${gold} golden questions, ${bomb} bombs and ${blur} blurry pictures`,
     teamCount: 'How many teams?',
     teamNames: 'Team names',
     teamName: (n) => `Name of team ${n}`,
@@ -152,8 +150,6 @@ export const GAME_TEXT = {
       bomb: { title: 'Bomba', text: 'Netačan odgovor oduzima bodove!' },
       blur: { title: 'Mutna slika', text: 'Možete li je prepoznati?' },
     },
-    hidden: ({ gold, bomb, blur }) =>
-      `Skriveno na tabli: zlatna pitanja (${gold}), bombe (${bomb}) i mutne slike (${blur})`,
     teamCount: 'Koliko timova igra?',
     teamNames: 'Imena timova',
     teamName: (n) => `Ime ${n}. tima`,

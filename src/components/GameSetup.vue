@@ -40,8 +40,6 @@
       </label>
     </div>
 
-    <p class="setup-note">{{ t.hidden(SURPRISES) }}</p>
-
     <button type="submit" class="btn-gold start-btn">
       {{ t.start }} <i class="bi bi-play-fill"></i>
     </button>
@@ -51,7 +49,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { GAME_TEXT, LANGUAGES, TEAM_COLORS, translateTeamName } from '../lib/gameText'
-import { MAX_TEAMS, MIN_TEAMS, SURPRISES } from '../lib/scoring'
+import { MAX_TEAMS, MIN_TEAMS } from '../lib/scoring'
 
 const props = defineProps({
   quizName: { type: String, required: true },
@@ -153,11 +151,6 @@ function setLanguage(code) {
   background: var(--c);
   color: #fff;
   font-weight: 800;
-}
-.setup-note {
-  margin: 1.2rem 0 0;
-  color: #94a3b8;
-  font-size: 0.88rem;
 }
 .start-btn {
   width: 100%;
