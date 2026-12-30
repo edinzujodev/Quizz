@@ -1,6 +1,21 @@
 <template>
-  <form class="setup" @submit.prevent="$emit('start', names.slice(0, count))">
+  <form class="setup" @submit.prevent="$emit('start', { language, names: names.slice(0, count) })">
     <div class="setup-quiz">{{ quizName }}</div>
+
+    <div class="segments" role="group" :aria-label="t.language">
+      <button
+        v-for="l in LANGUAGES"
+        :key="l.code"
+        type="button"
+        class="segment"
+        :class="{ on: language === l.code }"
+        :aria-pressed="language === l.code"
+        :lang="l.code"
+        @click="setLanguage(l.code)"
+      >
+        {{ l.name }}
+      </button>
+    </div>
 
     <h2 class="setup-label">{{ t.teamCount }}</h2>
     <div class="segments" role="group" :aria-label="t.teamCount">
@@ -33,23 +48,29 @@
 
 <script setup>
 import { computed, ref } from 'vue'
-import { GAME_TEXT, TEAM_COLORS } from '../lib/gameText'
+import { GAME_TEXT, LANGUAGES, TEAM_COLORS, translateTeamName } from '../lib/gameText'
 import { MAX_TEAMS, MIN_TEAMS } from '../lib/scoring'
 
 const props = defineProps({
   quizName: { type: String, required: true },
-  language: { type: String, required: true },
+  initialLanguage: { type: String, required: true },
   initialNames: { type: Array, required: true },
 })
 defineEmits(['start'])
 
+const language = ref(props.initialLanguage)
 const count = ref(Math.max(MIN_TEAMS, props.initialNames.length))
-const t = computed(() => GAME_TEXT[props.language])
+const t = computed(() => GAME_TEXT[language.value])
 
 // Names for all four teams are kept, so changing the number does not lose any.
 const names = ref(
   Array.from({ length: MAX_TEAMS }, (_, i) => props.initialNames[i] ?? t.value.teams[`t${i + 1}`])
 )
+
+function setLanguage(code) {
+  language.value = code
+  names.value = names.value.map((name, i) => translateTeamName(name, `t${i + 1}`, code))
+}
 </script>
 
 <style scoped>

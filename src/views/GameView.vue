@@ -41,17 +41,6 @@
               {{ seconds ? t.timer(seconds) : t.noTimer }}
             </option>
           </select>
-          <select
-            :value="language"
-            class="tool"
-            :title="t.language"
-            :aria-label="t.language"
-            @change="setLanguage($event.target.value)"
-          >
-            <option v-for="l in LANGUAGES" :key="l.code" :value="l.code">
-              {{ l.code.toUpperCase() }}
-            </option>
-          </select>
           <button class="tool" :title="t.fullscreen" :aria-label="t.fullscreen" @click="fullscreen">
             <i class="bi bi-arrows-fullscreen"></i>
           </button>
@@ -166,7 +155,7 @@
       <div v-if="askSetup" class="v-modal-bg backdrop">
         <GameSetup
           :quiz-name="quizName"
-          :language="language"
+          :initial-language="language"
           :initial-names="teams.map((team) => team.name)"
           @start="startGame"
         />
@@ -304,7 +293,7 @@ import { ref, reactive, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import GameSetup from '../components/GameSetup.vue'
 import { db } from '../lib/db'
-import { GAME_TEXT, LANGUAGES, TEAM_COLORS, translateTeamName } from '../lib/gameText'
+import { GAME_TEXT, TEAM_COLORS } from '../lib/gameText'
 import {
   firstLetters,
   formatClock,
@@ -371,6 +360,7 @@ function restore() {
     if (!Array.isArray(saved?.teams)) return
     teams.value = saved.teams
     turn.value = saved.turn
+    if (GAME_TEXT[saved.language]) language.value = saved.language
     hintId.value = saved.hintId ?? null
     swappedId.value = saved.swappedId ?? null
     // a refresh closes the open question, so an unfinished steal is given back
@@ -397,6 +387,7 @@ function persist() {
         swappedId: swappedId.value,
         questionStates,
         timerSeconds: timerSeconds.value,
+        language: language.value,
       })
     )
   } catch {
@@ -404,12 +395,8 @@ function persist() {
   }
 }
 
-function setLanguage(code) {
+function startGame({ language: code, names }) {
   language.value = code
-  for (const team of teams.value) team.name = translateTeamName(team.name, team.id, code)
-}
-
-function startGame(names) {
   teams.value = names.map((name, i) => makeTeam(name.trim() || t.value.teams[`t${i + 1}`], i))
   turn.value = 0
   started.value = true
