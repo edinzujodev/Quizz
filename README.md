@@ -1,6 +1,6 @@
 # QuizzCo
 
-A Jeopardy-style picture quiz for two teams. Hosts build quizzes from reusable sets of five
+A Jeopardy-style picture quiz for two to four teams. Hosts build quizzes from reusable sets of five
 questions (100–500 points), and play them on a shared screen. Built with Vue 3, Vite and Neon (Postgres, Auth, Data API and Object Storage).
 
 <!-- Add a screenshot: save it as docs/screenshot.png and uncomment the next line. -->
@@ -8,9 +8,10 @@ questions (100–500 points), and play them on a shared screen. Built with Vue 3
 
 ## Features
 
-- Game board with team names, scores, an optional answer timer, a 2× points power-up and a winner screen
+- Two to four teams take turns; the board shows who plays now and who is next
+- Game board in English or Bosnian with team names, scores, an optional answer timer, a 2× points power-up and a winner screen
 - Game progress is saved in the browser, so a refresh does not lose the board
-- Keyboard shortcuts: `Space` reveal, `1` / `2` mark a team, `3` or `W` wrong, `Esc` close
+- Keyboard shortcuts: `Space` reveal, `1` correct, `2` or `W` wrong, `Esc` close
 - Editors submit question sets (with image upload) for review; super admins approve or reject them with a reason
 - Quizzes can be created, edited (add or remove sets), renamed and deleted by their owner
 

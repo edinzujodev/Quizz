@@ -4,11 +4,13 @@ export const LANGUAGES = [
   { code: 'en', name: 'English' },
 ]
 
-// Only x2 is applied by the app. The players carry out the others themselves.
+// Blue, red, green and purple, in team order.
+export const TEAM_COLORS = ['#3b82f6', '#ef4444', '#22c55e', '#a855f7']
+
+// The app applies x2 and steal. The players carry out the others themselves.
 export const GAME_TEXT = {
   en: {
-    teams: { t1: 'Blue Team', t2: 'Red Team' },
-    teamNameLabel: { t1: 'Blue team name', t2: 'Red team name' },
+    teams: { t1: 'Blue Team', t2: 'Red Team', t3: 'Green Team', t4: 'Purple Team' },
     powerups: {
       swap: { label: 'Swap', hint: 'Swap this question for another one with the same points.' },
       x2: {
@@ -18,13 +20,16 @@ export const GAME_TEXT = {
       x3: { label: '3 tries', hint: 'Your team gets three attempts at this question.' },
       block: {
         label: 'Block',
-        hint: 'Stop the other team from using a power-up on this question.',
+        hint: 'Stop another team from using a power-up on this question.',
       },
       ban: {
         label: 'Ban',
-        hint: 'Pick a category the other team cannot choose on their next turn.',
+        hint: 'Pick a category that another team cannot choose on its next turn.',
       },
-      steal: { label: 'Steal', hint: 'Answer the other team’s question and take the points.' },
+      steal: {
+        label: 'Steal',
+        hint: 'Answer for the team that is playing. Turn this on and a button to take the points appears with the answer.',
+      },
     },
     timerHint: 'Answer timer',
     noTimer: 'No timer',
@@ -43,7 +48,19 @@ export const GAME_TEXT = {
     reveal: 'Reveal Answer',
     space: 'Space',
     answer: 'Answer',
+    correct: 'Correct',
     wrong: 'Wrong',
+    stealBy: (name) => `${name} steals`,
+    teamCount: 'How many teams?',
+    teamNames: 'Team names',
+    teamName: (n) => `Name of team ${n}`,
+    start: 'Start game',
+    onTurn: 'Now playing',
+    upNext: 'Up next',
+    giveTurn: (name) => `Give the turn to ${name}`,
+    addPoints: 'Add 100 points',
+    removePoints: 'Remove 100 points',
+    fullscreen: 'Full screen',
     gameOver: 'Game over',
     tie: "It's a tie!",
     wins: (name) => `${name} wins!`,
@@ -51,8 +68,7 @@ export const GAME_TEXT = {
     playAgain: 'Play again',
   },
   bs: {
-    teams: { t1: 'Plavi tim', t2: 'Crveni tim' },
-    teamNameLabel: { t1: 'Ime plavog tima', t2: 'Ime crvenog tima' },
+    teams: { t1: 'Plavi tim', t2: 'Crveni tim', t3: 'Zeleni tim', t4: 'Ljubičasti tim' },
     powerups: {
       swap: { label: 'Zamjena', hint: 'Zamijenite ovo pitanje za drugo s istim brojem bodova.' },
       x2: {
@@ -65,7 +81,10 @@ export const GAME_TEXT = {
         label: 'Zabrana',
         hint: 'Odaberite kategoriju koju protivnički tim ne smije birati u sljedećem potezu.',
       },
-      steal: { label: 'Krađa', hint: 'Odgovorite na pitanje protivničkog tima i uzmite bodove.' },
+      steal: {
+        label: 'Krađa',
+        hint: 'Odgovorite umjesto tima na potezu. Uključite pomoć i uz odgovor će se pojaviti dugme za preuzimanje bodova.',
+      },
     },
     timerHint: 'Vrijeme za odgovor',
     noTimer: 'Bez tajmera',
@@ -84,7 +103,19 @@ export const GAME_TEXT = {
     reveal: 'Prikaži odgovor',
     space: 'Razmak',
     answer: 'Odgovor',
+    correct: 'Tačno',
     wrong: 'Netačno',
+    stealBy: (name) => `Krađa: ${name}`,
+    teamCount: 'Koliko timova igra?',
+    teamNames: 'Imena timova',
+    teamName: (n) => `Ime ${n}. tima`,
+    start: 'Započni igru',
+    onTurn: 'Na potezu',
+    upNext: 'Sljedeći',
+    giveTurn: (name) => `Daj potez: ${name}`,
+    addPoints: 'Dodaj 100 bodova',
+    removePoints: 'Oduzmi 100 bodova',
+    fullscreen: 'Preko cijelog ekrana',
     gameOver: 'Kraj igre',
     tie: 'Neriješeno!',
     wins: (name) => `Pobjednik: ${name}!`,

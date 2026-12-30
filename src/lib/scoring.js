@@ -1,18 +1,24 @@
-export const TEAMS = ['t1', 't2']
+export const MIN_TEAMS = 2
+export const MAX_TEAMS = 4
 
 export function questionPoints(position, doubled = false) {
   return position * 100 * (doubled ? 2 : 1)
 }
 
-// Returns the new scores after `team` answers; 'wrong' leaves them unchanged.
-export function applyMark(scores, team, points) {
-  if (!TEAMS.includes(team)) return { ...scores }
-  return { ...scores, [team]: scores[team] + points }
+// The index of the team that plays after the current one.
+export function nextTurn(turn, teamCount) {
+  return (turn + 1) % teamCount
 }
 
-export function getWinner(scores) {
-  if (scores.t1 === scores.t2) return 'tie'
-  return scores.t1 > scores.t2 ? 't1' : 't2'
+// Highest score first; teams with equal scores keep their order.
+export function rankTeams(teams) {
+  return [...teams].sort((a, b) => b.score - a.score)
+}
+
+// Every team that shares the highest score, so more than one means a tie.
+export function getWinners(teams) {
+  const best = Math.max(...teams.map((team) => team.score))
+  return teams.filter((team) => team.score === best)
 }
 
 export function isGameOver(questions, states) {

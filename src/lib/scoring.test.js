@@ -1,55 +1,60 @@
-import { describe, it, expect } from 'vitest'
-import { applyMark, formatClock, getWinner, isGameOver, questionPoints } from './scoring'
+import { describe, expect, it } from 'vitest'
+import { formatClock, getWinners, isGameOver, nextTurn, questionPoints, rankTeams } from './scoring'
 import { safeRedirect } from './redirect'
 
+const teams = (...scores) => scores.map((score, i) => ({ id: `t${i + 1}`, score }))
+const ids = (list) => list.map((team) => team.id)
+
 describe('questionPoints', () => {
-  it('is position times 100', () => {
-    expect(questionPoints(1)).toBe(100)
-    expect(questionPoints(5)).toBe(500)
+  it('is 100 points per position', () => {
+    expect([1, 2, 3, 4, 5].map((p) => questionPoints(p))).toEqual([100, 200, 300, 400, 500])
   })
-  it('doubles with the 2× power-up', () => {
+  it('doubles with the 2x power-up', () => {
     expect(questionPoints(3, true)).toBe(600)
   })
 })
 
-describe('applyMark', () => {
-  const start = { t1: 100, t2: 200 }
-  it('adds points to the answering team only', () => {
-    expect(applyMark(start, 't1', 300)).toEqual({ t1: 400, t2: 200 })
-    expect(applyMark(start, 't2', 300)).toEqual({ t1: 100, t2: 500 })
-  })
-  it('leaves scores alone on a wrong answer', () => {
-    expect(applyMark(start, 'wrong', 300)).toEqual(start)
-  })
-  it('does not mutate its input', () => {
-    applyMark(start, 't1', 300)
-    expect(start).toEqual({ t1: 100, t2: 200 })
+describe('nextTurn', () => {
+  it('goes through every team and starts again', () => {
+    expect([0, 1, 2, 3].map((turn) => nextTurn(turn, 4))).toEqual([1, 2, 3, 0])
+    expect(nextTurn(1, 2)).toBe(0)
   })
 })
 
-describe('getWinner', () => {
-  it('picks the higher score or a tie', () => {
-    expect(getWinner({ t1: 500, t2: 100 })).toBe('t1')
-    expect(getWinner({ t1: 0, t2: 100 })).toBe('t2')
-    expect(getWinner({ t1: 200, t2: 200 })).toBe('tie')
+describe('getWinners', () => {
+  it('returns the team with the highest score', () => {
+    expect(ids(getWinners(teams(100, 700, 300)))).toEqual(['t2'])
+  })
+  it('returns every team in a tie', () => {
+    expect(ids(getWinners(teams(500, 200, 500, 100)))).toEqual(['t1', 't3'])
+  })
+  it('works when all scores are negative', () => {
+    expect(ids(getWinners(teams(-200, -100)))).toEqual(['t2'])
+  })
+})
+
+describe('rankTeams', () => {
+  it('sorts by score without changing the original list', () => {
+    const list = teams(100, 300, 200)
+    expect(ids(rankTeams(list))).toEqual(['t2', 't3', 't1'])
+    expect(ids(list)).toEqual(['t1', 't2', 't3'])
   })
 })
 
 describe('isGameOver', () => {
-  const qs = [{ id: 1 }, { id: 2 }]
-  it('is false until every question has a result', () => {
-    expect(isGameOver(qs, { 1: 't1' })).toBe(false)
-    expect(isGameOver(qs, { 1: 't1', 2: 'wrong' })).toBe(true)
-  })
-  it('is false for an empty board', () => {
+  const questions = [{ id: 1 }, { id: 2 }]
+  it('is false while a question is open or there are none', () => {
+    expect(isGameOver(questions, { 1: 't1' })).toBe(false)
     expect(isGameOver([], {})).toBe(false)
+  })
+  it('is true when every question has a result', () => {
+    expect(isGameOver(questions, { 1: 't1', 2: 'wrong' })).toBe(true)
   })
 })
 
 describe('formatClock', () => {
-  it('formats seconds and clamps at zero', () => {
-    expect(formatClock(65)).toBe('1:05')
-    expect(formatClock(-3)).toBe('0:00')
+  it('formats seconds as m:ss and never goes below zero', () => {
+    expect([90, 5, -3].map(formatClock)).toEqual(['1:30', '0:05', '0:00'])
   })
 })
 
