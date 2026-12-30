@@ -1296,7 +1296,7 @@ button.badge:hover {
 }
 /* relative to the screen height, so it looks equally blurry on a laptop and a TV */
 .q-image .blurred {
-  filter: blur(0.9vh);
+  filter: blur(0.72vh);
 }
 .pick-label {
   align-self: center;
