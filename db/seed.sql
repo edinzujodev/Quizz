@@ -28,11 +28,11 @@ INSERT INTO questions (set_id, position, question, answer, image) VALUES
 
 -- ── Questions — Famous Art ────────────────────────────────────
 INSERT INTO questions (set_id, position, question, answer, image) VALUES
-  ((SELECT id FROM sets WHERE name='Famous Art'), 1, 'Name this painting', 'Nighthawks — Edward Hopper (1942)',           'https://www.artic.edu/iiif/2/831a05de-d3f6-f4fa-a460-23008dd58dda/full/843,/0/default.jpg'),
-  ((SELECT id FROM sets WHERE name='Famous Art'), 2, 'Name this painting', 'American Gothic — Grant Wood (1930)',         'https://www.artic.edu/iiif/2/399658c9-de48-b24b-7680-6e79d3e9c1d7/full/843,/0/default.jpg'),
-  ((SELECT id FROM sets WHERE name='Famous Art'), 3, 'Name this painting', 'A Sunday on La Grande Jatte — Seurat (1886)', 'https://www.artic.edu/iiif/2/1adf2696-8489-499b-cad2-821d7fde4b33/full/843,/0/default.jpg'),
-  ((SELECT id FROM sets WHERE name='Famous Art'), 4, 'Name this painting', 'Paris Street; Rainy Day — Caillebotte (1877)','https://www.artic.edu/iiif/2/a081de5a-c170-9e3f-4e46-a9a5ca660389/full/843,/0/default.jpg'),
-  ((SELECT id FROM sets WHERE name='Famous Art'), 5, 'Name this painting', 'The Old Guitarist — Picasso (1903)',          'https://www.artic.edu/iiif/2/a6b1cdb3-accf-e288-4f82-a9c1cd5fa2bd/full/843,/0/default.jpg');
+  ((SELECT id FROM sets WHERE name='Famous Art'), 1, 'Name this painting', 'Nighthawks — Edward Hopper (1942)',           'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a8/Nighthawks_by_Edward_Hopper_1942.jpg/960px-Nighthawks_by_Edward_Hopper_1942.jpg'),
+  ((SELECT id FROM sets WHERE name='Famous Art'), 2, 'Name this painting', 'American Gothic — Grant Wood (1930)',         'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f7/Grant_Wood_-_American_Gothic_%281930%29.jpg/960px-Grant_Wood_-_American_Gothic_%281930%29.jpg'),
+  ((SELECT id FROM sets WHERE name='Famous Art'), 3, 'Name this painting', 'A Sunday on La Grande Jatte — Seurat (1886)', 'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/A_Sunday_on_La_Grande_Jatte%2C_Georges_Seurat%2C_1884.jpg/960px-A_Sunday_on_La_Grande_Jatte%2C_Georges_Seurat%2C_1884.jpg'),
+  ((SELECT id FROM sets WHERE name='Famous Art'), 4, 'Name this painting', 'Paris Street; Rainy Day — Caillebotte (1877)','https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/Gustave_Caillebotte_-_Paris_Street%3B_Rainy_Day_-_Google_Art_Project.jpg/960px-Gustave_Caillebotte_-_Paris_Street%3B_Rainy_Day_-_Google_Art_Project.jpg'),
+  ((SELECT id FROM sets WHERE name='Famous Art'), 5, 'Name this painting', 'The Old Guitarist — Picasso (1903)',          'https://thumb.wikimedia.org/wikipedia/en/thumb/b/bc/Old_guitarist_chicago.jpg/960px-Old_guitarist_chicago.jpg');
 
 -- ── Questions — Brand Logos ───────────────────────────────────
 INSERT INTO questions (set_id, position, question, answer, image) VALUES
@@ -44,11 +44,11 @@ INSERT INTO questions (set_id, position, question, answer, image) VALUES
 
 -- ── Questions — Planets ───────────────────────────────────────
 INSERT INTO questions (set_id, position, question, answer, image) VALUES
-  ((SELECT id FROM sets WHERE name='Planets'), 1, 'Name this planet', 'Mercury', 'https://photojournal.jpl.nasa.gov/jpegMod/PIA15162_modest.jpg'),
-  ((SELECT id FROM sets WHERE name='Planets'), 2, 'Name this planet', 'Mars',    'https://photojournal.jpl.nasa.gov/jpegMod/PIA00567_modest.jpg'),
-  ((SELECT id FROM sets WHERE name='Planets'), 3, 'Name this planet', 'Jupiter', 'https://photojournal.jpl.nasa.gov/jpegMod/PIA21775_modest.jpg'),
-  ((SELECT id FROM sets WHERE name='Planets'), 4, 'Name this planet', 'Saturn',  'https://photojournal.jpl.nasa.gov/jpegMod/PIA17143_modest.jpg'),
-  ((SELECT id FROM sets WHERE name='Planets'), 5, 'Name this planet', 'Neptune', 'https://photojournal.jpl.nasa.gov/jpegMod/PIA01492_modest.jpg');
+  ((SELECT id FROM sets WHERE name='Planets'), 1, 'Name this planet', 'Mercury', 'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/Mercury_in_true_color.jpg/960px-Mercury_in_true_color.jpg'),
+  ((SELECT id FROM sets WHERE name='Planets'), 2, 'Name this planet', 'Mars',    'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Mars_-_August_30_2021_-_Flickr_-_Kevin_M._Gill.png/960px-Mars_-_August_30_2021_-_Flickr_-_Kevin_M._Gill.png'),
+  ((SELECT id FROM sets WHERE name='Planets'), 3, 'Name this planet', 'Jupiter', 'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/Jupiter_OPAL_2024.png/960px-Jupiter_OPAL_2024.png'),
+  ((SELECT id FROM sets WHERE name='Planets'), 4, 'Name this planet', 'Saturn',  'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/Saturn_global_view_from_Cassini%2C_rings_open_Better_Colour.png/960px-Saturn_global_view_from_Cassini%2C_rings_open_Better_Colour.png'),
+  ((SELECT id FROM sets WHERE name='Planets'), 5, 'Name this planet', 'Neptune', 'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Neptune_Voyager2_color_calibrated.png/960px-Neptune_Voyager2_color_calibrated.png');
 
 -- ── Demo Quiz ─────────────────────────────────────────────────
 INSERT INTO quizzes (name) VALUES ('Demo Quiz — Picture Round');
