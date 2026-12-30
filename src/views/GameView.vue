@@ -18,16 +18,15 @@
 
         <div v-if="!gameOver" class="powerups">
           <button
-            v-for="(pu, key) in t.powerups"
-            :key="key"
             class="pu"
-            :class="puClass(current, key)"
-            :aria-pressed="current.powerups[key] === true"
-            :aria-describedby="`hint-${key}`"
-            @click="togglePowerup(current, key)"
+            :class="puClass(current, 'x2')"
+            :disabled="current.powerups.x2 === 'used'"
+            :aria-pressed="current.powerups.x2 === true"
+            aria-describedby="hint-x2"
+            @click="toggleDouble"
           >
-            <i class="bi" :class="POWERUP_ICONS[key]"></i> {{ pu.label }}
-            <span :id="`hint-${key}`" class="pu-hint" role="tooltip">{{ pu.hint }}</span>
+            <i class="bi" :class="POWERUP_ICONS.x2"></i> {{ t.powerups.x2.label }}
+            <span id="hint-x2" class="pu-hint" role="tooltip">{{ t.powerups.x2.hint }}</span>
           </button>
         </div>
 
@@ -96,18 +95,18 @@
           <div class="team-bottom">
             <span class="team-score">{{ team.score.toLocaleString() }}</span>
             <div class="team-pus">
-              <button
+              <span
                 v-for="(pu, key) in t.powerups"
                 :key="key"
                 class="pu-icon"
                 :class="puClass(team, key)"
-                :title="pu.label"
-                :aria-label="`${team.name}: ${pu.label}`"
-                :aria-pressed="team.powerups[key] === true"
-                @click="togglePowerup(team, key)"
               >
-                <i class="bi" :class="POWERUP_ICONS[key]"></i>
-              </button>
+                <i class="bi" :class="POWERUP_ICONS[key]" aria-hidden="true"></i>
+                <span class="pu-hint" role="tooltip"
+                  ><b>{{ pu.label }}</b
+                  ><br />{{ pu.hint }}</span
+                >
+              </span>
             </div>
           </div>
         </div>
@@ -149,7 +148,7 @@
               class="cell"
               :class="cellClass(set.id, pos)"
               :style="{ '--c': cellTeam(set.id, pos)?.color }"
-              :disabled="!isOpen(set.id, pos)"
+              :disabled="!isOpen(set.id, pos) || getQ(set.id, pos).id === swappedId"
               :aria-label="`${set.name}, ${t.points(pos * 100)}`"
               @click="openQ(set.id, pos)"
             >
@@ -178,14 +177,14 @@
         <div
           v-if="active"
           class="v-modal-bg backdrop"
-          :style="{ '--turn': current.color }"
+          :style="{ '--turn': answering.color }"
           @click.self="closeQ"
         >
           <div class="q-modal" role="dialog" aria-modal="true" :aria-label="active.setName">
             <div class="q-bar">
-              <span class="q-team">{{ current.name }}</span>
+              <span class="q-team">{{ answering.name }}</span>
               <span class="q-cat">{{ active.setName }}</span>
-              <span class="q-pts">{{ t.points(award(current)) }}</span>
+              <span class="q-pts">{{ t.points(points) }}</span>
               <span
                 v-if="timerSeconds && !revealed"
                 class="timer"
@@ -205,6 +204,41 @@
               {{ active.question }}
             </p>
 
+            <p v-if="hintId === active.id && !revealed" class="q-letters">
+              {{ firstLetters(active.answer) }}
+            </p>
+
+            <div v-if="!revealed && !stealer" class="q-powers">
+              <button
+                v-for="key in ['letter', 'swap']"
+                :key="key"
+                class="pu"
+                :class="puClass(current, key)"
+                :style="{ '--c': current.color }"
+                :disabled="!canUse(key)"
+                :aria-describedby="`hint-${key}`"
+                @click="key === 'letter' ? showLetters() : swapQuestion()"
+              >
+                <i class="bi" :class="POWERUP_ICONS[key]"></i> {{ t.powerups[key].label }}
+                <span :id="`hint-${key}`" class="pu-hint" role="tooltip">{{
+                  t.powerups[key].hint
+                }}</span>
+              </button>
+              <button
+                v-for="team in stealers"
+                :key="team.id"
+                class="pu pu-steal"
+                :style="{ '--c': team.color }"
+                :aria-describedby="`hint-steal-${team.id}`"
+                @click="steal(team)"
+              >
+                <i class="bi" :class="POWERUP_ICONS.steal"></i> {{ t.stealBy(team.name) }}
+                <span :id="`hint-steal-${team.id}`" class="pu-hint" role="tooltip">{{
+                  t.powerups.steal.hint
+                }}</span>
+              </button>
+            </div>
+
             <div v-if="!revealed" class="q-foot">
               <button class="act act-reveal" @click="reveal">
                 <i class="bi bi-eye-fill"></i> {{ t.reveal }} <kbd>{{ t.space }}</kbd>
@@ -215,27 +249,23 @@
                 <span>{{ t.answer }}</span> {{ active.answer }}
               </div>
               <div class="q-foot">
-                <button class="act act-correct" @click="finish(current)">
-                  <i class="bi bi-check-lg"></i> {{ t.correct }} +{{ award(current) }}
+                <button class="act act-correct" @click="finish(true)">
+                  <i class="bi bi-check-lg"></i> {{ t.correct }} +{{ points }}
                   <kbd>1</kbd>
                 </button>
-                <button class="act act-wrong" @click="finish(null)">
+                <button class="act act-wrong" @click="finish(false)">
                   <i class="bi bi-x-lg"></i> {{ t.wrong }} <kbd>2</kbd>
-                </button>
-                <button
-                  v-for="team in stealers"
-                  :key="team.id"
-                  class="act act-steal"
-                  :style="{ '--c': team.color }"
-                  @click="finish(team, true)"
-                >
-                  <i class="bi" :class="POWERUP_ICONS.steal"></i> {{ t.stealBy(team.name) }} +{{
-                    award(team)
-                  }}
                 </button>
               </div>
             </template>
           </div>
+        </div>
+      </Transition>
+
+      <!-- ── Power-up message ─────────────────────────────────── -->
+      <Transition name="fade">
+        <div v-if="note" class="note" role="status" :style="{ '--c': note.color }">
+          {{ note.text }}
         </div>
       </Transition>
 
@@ -276,6 +306,7 @@ import GameSetup from '../components/GameSetup.vue'
 import { db } from '../lib/db'
 import { GAME_TEXT, LANGUAGES, TEAM_COLORS, translateTeamName } from '../lib/gameText'
 import {
+  firstLetters,
   formatClock,
   getWinners,
   isGameOver,
@@ -289,12 +320,11 @@ const quizId = route.params.id
 const STORAGE_KEY = `quizz:game:${quizId}`
 const LANGUAGE_KEY = 'quizz:language'
 const TIMER_OPTIONS = [0, 15, 30, 60]
+const NOTE_MS = 2500
 const POWERUP_ICONS = {
-  swap: 'bi-arrow-left-right',
   x2: 'bi-lightning-charge-fill',
-  x3: 'bi-arrow-repeat',
-  block: 'bi-shield-fill',
-  ban: 'bi-slash-circle',
+  letter: 'bi-fonts',
+  swap: 'bi-arrow-left-right',
   steal: 'bi-hand-index-thumb-fill',
 }
 
@@ -308,10 +338,13 @@ const questions = ref([])
 
 // ── Game state (saved in the browser) ───────────────────────────
 const started = ref(false)
-// { id: 't1', name, color, score, powerups }, where a power-up is true (on) or 'used'
+// { id: 't1', name, color, score, powerups }. A power-up is unset, true while it is
+// in use, or 'used'.
 const teams = ref([])
 const turn = ref(0)
 const questionStates = reactive({}) // question id → id of the team that scored, or 'wrong'
+const hintId = ref(null) // question whose first letters are shown
+const swappedId = ref(null) // question that was just put back, closed for this turn
 const timerSeconds = ref(0)
 const language = ref('bs')
 
@@ -338,6 +371,10 @@ function restore() {
     if (!Array.isArray(saved?.teams)) return
     teams.value = saved.teams
     turn.value = saved.turn
+    hintId.value = saved.hintId ?? null
+    swappedId.value = saved.swappedId ?? null
+    // a refresh closes the open question, so an unfinished steal is given back
+    for (const team of teams.value) if (team.powerups.steal === true) team.powerups.steal = false
     timerSeconds.value = saved.timerSeconds
     Object.assign(questionStates, saved.questionStates)
     // continue a game in progress; otherwise ask about the teams again
@@ -356,6 +393,8 @@ function persist() {
       JSON.stringify({
         teams: teams.value,
         turn: turn.value,
+        hintId: hintId.value,
+        swappedId: swappedId.value,
         questionStates,
         timerSeconds: timerSeconds.value,
       })
@@ -381,6 +420,7 @@ function newGame() {
   for (const id of Object.keys(questionStates)) delete questionStates[id]
   teams.value = teams.value.map((team, i) => makeTeam(team.name, i))
   turn.value = 0
+  hintId.value = swappedId.value = null
   showResults.value = false
   started.value = false
 }
@@ -413,24 +453,71 @@ const cellTeam = (setId, position) =>
   teams.value.find((team) => team.id === questionStates[getQ(setId, position)?.id])
 
 function cellClass(setId, position) {
+  if (swappedId.value && getQ(setId, position)?.id === swappedId.value) return 'cell-swapped'
   if (isOpen(setId, position)) return 'cell-open'
   return cellTeam(setId, position) ? 'cell-won' : 'cell-done'
 }
 
 // ── Power-ups ───────────────────────────────────────────────────
-function togglePowerup(team, key) {
-  team.powerups[key] = !team.powerups[key]
-}
+// Each one works once per game, and a team can use only one per question.
+const stealer = computed(() => teams.value.find((team) => team.powerups.steal === true))
+const answering = computed(() => stealer.value ?? current.value)
+const points = computed(() =>
+  questionPoints(active.value.position, current.value.powerups.x2 === true)
+)
+const stealers = computed(() =>
+  teams.value.filter((team) => team !== current.value && !team.powerups.steal)
+)
 
 const puClass = (team, key) => ({
   on: team.powerups[key] === true,
   used: team.powerups[key] === 'used',
 })
 
-const award = (team) => questionPoints(active.value.position, team.powerups.x2 === true)
-const stealers = computed(() =>
-  teams.value.filter((team) => team !== current.value && team.powerups.steal === true)
-)
+const note = ref(null)
+let noteTimer = null
+
+function announce(team, key) {
+  clearTimeout(noteTimer)
+  note.value = { text: t.value.powerupNotes[key](team.name), color: team.color }
+  noteTimer = setTimeout(() => (note.value = null), NOTE_MS)
+}
+
+// Can be switched off again until a question is finished.
+function toggleDouble() {
+  const { powerups } = current.value
+  if (active.value || powerups.x2 === 'used') return
+  powerups.x2 = !powerups.x2
+  if (powerups.x2) announce(current.value, 'x2')
+}
+
+function canUse(key) {
+  const { powerups } = current.value
+  if (powerups[key] || powerups.x2 === true || hintId.value === active.value.id) return false
+  if (key !== 'swap') return true
+  // swapping needs another question to pick
+  return questions.value.filter((q) => !questionStates[q.id]).length > 1
+}
+
+function showLetters() {
+  current.value.powerups.letter = 'used'
+  hintId.value = active.value.id
+  announce(current.value, 'letter')
+}
+
+function swapQuestion() {
+  current.value.powerups.swap = 'used'
+  swappedId.value = active.value.id
+  announce(current.value, 'swap')
+  closeQ()
+}
+
+function steal(team) {
+  if (stealer.value) return
+  team.powerups.steal = true
+  announce(team, 'steal')
+  startTimer()
+}
 
 // ── Timer ───────────────────────────────────────────────────────
 const timeLeft = ref(0)
@@ -463,27 +550,26 @@ function reveal() {
   revealed.value = true
 }
 
-// Closing without a result keeps the question open and the turn unchanged.
+// Closing without a result keeps the question open and the turn unchanged, and gives
+// back a steal that was not played.
 function closeQ() {
   stopTimer()
+  if (stealer.value) stealer.value.powerups.steal = false
   active.value = null
 }
 
-// Gives the points to `scorer` (null when the answer was wrong) and moves to the next team.
-function finish(scorer, stolen = false) {
+// Scores the answer of the team that played or stole, then moves to the next team.
+function finish(correct) {
   if (!active.value) return
-  if (scorer) {
-    scorer.score += award(scorer)
-    if (scorer.powerups.x2 === true) scorer.powerups.x2 = 'used'
-    if (stolen) scorer.powerups.steal = 'used'
-  }
-  questionStates[active.value.id] = scorer?.id ?? 'wrong'
+  const team = answering.value
+  if (correct) team.score += points.value
+  questionStates[active.value.id] = correct ? team.id : 'wrong'
+  if (current.value.powerups.x2 === true) current.value.powerups.x2 = 'used'
+  if (stealer.value) team.powerups.steal = 'used'
+  hintId.value = swappedId.value = null
   closeQ()
-  if (gameOver.value) {
-    showResults.value = true
-  } else {
-    turn.value = upNext.value
-  }
+  if (gameOver.value) showResults.value = true
+  else turn.value = upNext.value
 }
 
 // ── Keyboard: Space reveal, 1 correct, 2 or W wrong, Esc close ───
@@ -496,8 +582,8 @@ function onKey(e) {
     e.preventDefault()
     reveal()
   } else if (active.value && revealed.value) {
-    if (e.key === '1') finish(current.value)
-    else if (e.key === '2' || e.key.toLowerCase() === 'w') finish(null)
+    if (e.key === '1') finish(true)
+    else if (e.key === '2' || e.key.toLowerCase() === 'w') finish(false)
   }
 }
 
@@ -505,7 +591,9 @@ function onKey(e) {
 onMounted(async () => {
   window.addEventListener('keydown', onKey)
   restore()
-  watch([teams, turn, questionStates, timerSeconds, language], persist, { deep: true })
+  watch([teams, turn, hintId, swappedId, questionStates, timerSeconds, language], persist, {
+    deep: true,
+  })
 
   const [quizRes, qsRes] = await Promise.all([
     db.from('quizzes').select('name').eq('id', quizId).maybeSingle(),
@@ -540,6 +628,7 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
+  clearTimeout(noteTimer)
   stopTimer()
 })
 </script>
@@ -613,7 +702,7 @@ html:fullscreen .game {
   white-space: nowrap;
   cursor: pointer;
 }
-.pu:hover {
+.pu:hover:not(:disabled) {
   border-color: #fff;
 }
 .pu.on,
@@ -627,6 +716,10 @@ html:fullscreen .game {
   color: #64748b;
   text-decoration: line-through;
   border-style: dashed;
+}
+.pu:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 .pu-hint {
   position: absolute;
@@ -649,6 +742,7 @@ html:fullscreen .game {
   opacity: 0;
   transition: opacity 0.12s;
 }
+.pu-icon:hover .pu-hint,
 .pu:hover .pu-hint,
 .pu:focus-visible .pu-hint {
   visibility: visible;
@@ -678,6 +772,8 @@ html:fullscreen .game {
 
 /* ── Teams ── */
 .teams {
+  position: relative;
+  z-index: 9;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 8px;
@@ -761,18 +857,20 @@ button.badge:hover {
   margin-left: auto;
 }
 .pu-icon {
-  width: 25px;
-  height: 25px;
-  padding: 0;
-  background: rgba(255, 255, 255, 0.07);
+  position: relative;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.1);
   border: 1px solid transparent;
-  border-radius: 6px;
-  color: #cbd5e1;
-  font-size: 0.78rem;
-  cursor: pointer;
+  border-radius: 8px;
+  color: #fff;
 }
-.pu-icon:hover {
-  border-color: #fff;
+.pu-icon.used {
+  background: transparent;
+  border-color: #334155;
+  color: #475569;
 }
 
 /* ── Board ── */
@@ -852,6 +950,10 @@ button.badge:hover {
   transform: scale(1.03);
   outline: 3px solid var(--turn);
 }
+.cell-swapped {
+  background: rgba(46, 75, 224, 0.15);
+  color: #475569;
+}
 .cell-won {
   background: color-mix(in srgb, var(--c) 28%, #0a0f28);
   color: var(--c);
@@ -923,7 +1025,7 @@ button.badge:hover {
 }
 .q-image img {
   max-width: 100%;
-  height: 58vh;
+  height: 52vh;
   object-fit: contain;
 }
 .q-text {
@@ -954,6 +1056,33 @@ button.badge:hover {
   text-transform: uppercase;
   vertical-align: middle;
 }
+.q-letters {
+  margin: 0;
+  padding: 0.4rem 1.2rem 0;
+  color: var(--gold);
+  font-size: clamp(1.3rem, 2.6vw, 2.1rem);
+  font-weight: 800;
+  text-align: center;
+}
+.q-powers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.8rem 1rem 0;
+}
+.q-powers .pu {
+  background: color-mix(in srgb, var(--c) 30%, #0a0f28);
+  border-color: var(--c);
+}
+/* open upwards, so the window does not cut them off */
+.q-powers .pu-hint {
+  top: auto;
+  right: auto;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+}
 .q-foot {
   display: flex;
   flex-wrap: wrap;
@@ -983,9 +1112,6 @@ button.badge:hover {
 .act-wrong {
   background: #334155;
 }
-.act-steal {
-  background: color-mix(in srgb, var(--c) 80%, #000);
-}
 kbd {
   margin-left: 0.3rem;
   padding: 1px 8px;
@@ -994,6 +1120,24 @@ kbd {
   color: inherit;
   font-family: inherit;
   font-size: 0.8rem;
+}
+
+/* ── Power-up message ── */
+.note {
+  position: fixed;
+  top: 1rem;
+  left: 50%;
+  z-index: 1100;
+  transform: translateX(-50%);
+  padding: 0.6rem 1.4rem;
+  background: color-mix(in srgb, var(--c) 75%, #000);
+  border: 2px solid #fff;
+  border-radius: 30px;
+  color: #fff;
+  font-size: 1.15rem;
+  font-weight: 800;
+  text-align: center;
+  pointer-events: none;
 }
 
 /* ── Results ── */

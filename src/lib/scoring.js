@@ -21,6 +21,24 @@ export function getWinners(teams) {
   return teams.filter((team) => team.score === best)
 }
 
+// "Home Alone" becomes "H _ _ _   A _ _ _ _". Letters in a word are joined by
+// non-breaking spaces, so a long answer only wraps between words.
+export function firstLetters(answer) {
+  return answer
+    .trim()
+    .split(/\s+/)
+    .map((word) => {
+      let shown = false
+      return Array.from(word, (char) => {
+        if (!/[\p{L}\p{N}]/u.test(char)) return char
+        if (shown) return '_'
+        shown = true
+        return char
+      }).join('\u00a0')
+    })
+    .join('\u00a0\u00a0 ')
+}
+
 export function isGameOver(questions, states) {
   return questions.length > 0 && questions.every((q) => states[q.id])
 }

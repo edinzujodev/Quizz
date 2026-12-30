@@ -7,29 +7,26 @@ export const LANGUAGES = [
 // Blue, red, green and purple, in team order.
 export const TEAM_COLORS = ['#3b82f6', '#ef4444', '#22c55e', '#a855f7']
 
-// The app applies x2 and steal. The players carry out the others themselves.
 export const GAME_TEXT = {
   en: {
     teams: { t1: 'Blue Team', t2: 'Red Team', t3: 'Green Team', t4: 'Purple Team' },
     powerups: {
-      swap: { label: 'Swap', hint: 'Swap this question for another one with the same points.' },
       x2: {
         label: '2× pts',
-        hint: 'Your next correct answer is worth double. Points are added automatically.',
+        hint: 'Turn on before you open a question. It is worth double, but this is used up even if you are wrong.',
       },
-      x3: { label: '3 tries', hint: 'Your team gets three attempts at this question.' },
-      block: {
-        label: 'Block',
-        hint: 'Stop another team from using a power-up on this question.',
-      },
-      ban: {
-        label: 'Ban',
-        hint: 'Pick a category that another team cannot choose on its next turn.',
-      },
+      letter: { label: 'First letter', hint: 'Shows the first letter of each word in the answer.' },
+      swap: { label: 'Swap', hint: 'Puts this question back, and you pick a different one.' },
       steal: {
         label: 'Steal',
-        hint: 'Answer for the team that is playing. Turn this on and a button to take the points appears with the answer.',
+        hint: 'Answer instead of the team that is playing, before the answer is shown. If you are right, the points are yours.',
       },
+    },
+    powerupNotes: {
+      x2: (name) => `${name} is playing for double points!`,
+      letter: (name) => `${name} gets the first letter!`,
+      swap: (name) => `${name} is swapping the question!`,
+      steal: (name) => `${name} is stealing the question!`,
     },
     timerHint: 'Answer timer',
     noTimer: 'No timer',
@@ -50,7 +47,7 @@ export const GAME_TEXT = {
     answer: 'Answer',
     correct: 'Correct',
     wrong: 'Wrong',
-    stealBy: (name) => `${name} steals`,
+    stealBy: (name) => `${name}: steal`,
     teamCount: 'How many teams?',
     teamNames: 'Team names',
     teamName: (n) => `Name of team ${n}`,
@@ -68,21 +65,22 @@ export const GAME_TEXT = {
   bs: {
     teams: { t1: 'Plavi tim', t2: 'Crveni tim', t3: 'Zeleni tim', t4: 'Ljubičasti tim' },
     powerups: {
-      swap: { label: 'Zamjena', hint: 'Zamijenite ovo pitanje za drugo s istim brojem bodova.' },
       x2: {
         label: '2× bodovi',
-        hint: 'Vaš sljedeći tačan odgovor vrijedi duplo. Bodovi se dodaju automatski.',
+        hint: 'Uključite prije otvaranja pitanja. Pitanje vrijedi duplo, ali pomoć se troši i ako pogriješite.',
       },
-      x3: { label: '3 pokušaja', hint: 'Vaš tim ima tri pokušaja za ovo pitanje.' },
-      block: { label: 'Blokada', hint: 'Protivnički tim ne može koristiti pomoć na ovom pitanju.' },
-      ban: {
-        label: 'Zabrana',
-        hint: 'Odaberite kategoriju koju protivnički tim ne smije birati u sljedećem potezu.',
-      },
+      letter: { label: 'Prvo slovo', hint: 'Prikazuje prvo slovo svake riječi u odgovoru.' },
+      swap: { label: 'Zamjena', hint: 'Vraća ovo pitanje na tablu, a vi birate drugo.' },
       steal: {
         label: 'Krađa',
-        hint: 'Odgovorite umjesto tima na potezu. Uključite pomoć i uz odgovor će se pojaviti dugme za preuzimanje bodova.',
+        hint: 'Odgovorite umjesto tima na potezu, prije nego što se prikaže odgovor. Ako pogodite, bodovi su vaši.',
       },
+    },
+    powerupNotes: {
+      x2: (name) => `${name} igra za duple bodove!`,
+      letter: (name) => `${name} dobija prvo slovo!`,
+      swap: (name) => `${name} mijenja pitanje!`,
+      steal: (name) => `${name} krade pitanje!`,
     },
     timerHint: 'Vrijeme za odgovor',
     noTimer: 'Bez tajmera',

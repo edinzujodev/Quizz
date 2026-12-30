@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { formatClock, getWinners, isGameOver, nextTurn, questionPoints, rankTeams } from './scoring'
+import {
+  firstLetters,
+  formatClock,
+  getWinners,
+  isGameOver,
+  nextTurn,
+  questionPoints,
+  rankTeams,
+} from './scoring'
 import { safeRedirect } from './redirect'
 
 const teams = (...scores) => scores.map((score, i) => ({ id: `t${i + 1}`, score }))
@@ -38,6 +46,17 @@ describe('rankTeams', () => {
     const list = teams(100, 300, 200)
     expect(ids(rankTeams(list))).toEqual(['t2', 't3', 't1'])
     expect(ids(list)).toEqual(['t1', 't2', 't3'])
+  })
+})
+
+describe('firstLetters', () => {
+  const plain = (answer) => firstLetters(answer).replace(/\s+/g, ' ')
+  it('shows only the first letter or digit of each word', () => {
+    expect(plain('Titanic')).toBe('T _ _ _ _ _ _')
+    expect(plain(' Život  je 2 ')).toBe('Ž _ _ _ _ j _ 2')
+  })
+  it('keeps punctuation without revealing more letters', () => {
+    expect(plain("McDonald's (USA)")).toBe("M _ _ _ _ _ _ _ ' _ ( U _ _ )")
   })
 })
 
