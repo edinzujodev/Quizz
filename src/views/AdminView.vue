@@ -189,13 +189,19 @@
     </div>
 
     <!-- ── Set Modal ──────────────────────────────────────────── -->
-    <Teleport to="body">
-      <Transition name="fade">
-        <div v-if="setModal.show" class="v-modal-bg" @click.self="setModal.show = false">
-          <div class="v-modal set-modal">
+    <DialogRoot :open="setModal.show" @update:open="(open) => open || closeSetModal()">
+      <DialogPortal>
+        <DialogOverlay class="v-modal-bg">
+          <DialogContent
+            class="v-modal set-modal"
+            :aria-describedby="undefined"
+            @pointer-down-outside="keepOpenForToast"
+          >
             <div class="v-modal-head">
-              <h3 class="modal-heading">{{ setModal.id ? 'Edit Set' : 'New Question Set' }}</h3>
-              <button class="v-close" @click="setModal.show = false">
+              <DialogTitle class="modal-heading">
+                {{ setModal.id ? 'Edit Set' : 'New Question Set' }}
+              </DialogTitle>
+              <button class="v-close" aria-label="Close" @click="closeSetModal">
                 <i class="bi bi-x-lg"></i>
               </button>
             </div>
@@ -278,7 +284,7 @@
               </p>
             </div>
             <div class="v-modal-foot" style="justify-content: flex-end; gap: 0.5rem">
-              <button class="btn-ghost" @click="setModal.show = false">Cancel</button>
+              <button class="btn-ghost" @click="closeSetModal">Cancel</button>
               <button
                 class="btn-gold"
                 :disabled="
@@ -290,19 +296,24 @@
                 {{ isSuperAdmin ? 'Save' : 'Submit for Review' }}
               </button>
             </div>
-          </div>
-        </div>
-      </Transition>
-    </Teleport>
+          </DialogContent>
+        </DialogOverlay>
+      </DialogPortal>
+    </DialogRoot>
 
     <!-- ── Reject Modal ───────────────────────────────────────── -->
-    <Teleport to="body">
-      <Transition name="fade">
-        <div v-if="rejectModal.set" class="v-modal-bg" @click.self="rejectModal.set = null">
-          <div class="v-modal" style="width: min(460px, 94vw)">
+    <DialogRoot :open="rejectModal.show" @update:open="(open) => open || closeReject()">
+      <DialogPortal>
+        <DialogOverlay class="v-modal-bg">
+          <DialogContent
+            class="v-modal"
+            style="width: min(460px, 94vw)"
+            :aria-describedby="undefined"
+            @pointer-down-outside="keepOpenForToast"
+          >
             <div class="v-modal-head">
-              <h3 class="modal-heading">Reject “{{ rejectModal.set.name }}”</h3>
-              <button class="v-close" @click="rejectModal.set = null">
+              <DialogTitle class="modal-heading">Reject “{{ rejectModal.set.name }}”</DialogTitle>
+              <button class="v-close" aria-label="Close" @click="closeReject">
                 <i class="bi bi-x-lg"></i>
               </button>
             </div>
@@ -319,7 +330,7 @@
               ></textarea>
             </div>
             <div class="v-modal-foot" style="justify-content: flex-end; gap: 0.5rem">
-              <button class="btn-ghost" @click="rejectModal.set = null">Cancel</button>
+              <button class="btn-ghost" @click="closeReject">Cancel</button>
               <button
                 class="btn-gold"
                 :disabled="!rejectModal.reason.trim()"
@@ -328,19 +339,21 @@
                 Reject
               </button>
             </div>
-          </div>
-        </div>
-      </Transition>
-    </Teleport>
+          </DialogContent>
+        </DialogOverlay>
+      </DialogPortal>
+    </DialogRoot>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, reactive, onMounted, nextTick } from 'vue'
-import { useRoute } from 'vue-router'
+import { ref, computed, reactive, onBeforeUnmount, onMounted, nextTick } from 'vue'
+import { onBeforeRouteLeave, useRoute } from 'vue-router'
+import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
 import { db } from '../lib/db'
 import { user, isSuperAdmin } from '../lib/auth'
-import { notify, notifyError } from '../lib/notify'
+import { askConfirm } from '../lib/confirm'
+import { closeToast, notify, notifyError, notifyUndo } from '../lib/notify'
 import { uploadImage } from '../lib/storage'
 import { canGenerate, pickQuestions, requestQuestions } from '../lib/generate'
 
@@ -413,17 +426,53 @@ async function setStatus(set, status, rejection_reason = null) {
   notify(status === 'approved' ? `"${set.name}" approved.` : `"${set.name}" rejected.`)
 }
 
-const rejectModal = reactive({ set: null, reason: '' })
+const rejectModal = reactive({ show: false, set: null, reason: '' })
 
 function openReject(set) {
   rejectModal.set = set
   rejectModal.reason = ''
+  rejectModal.show = true
+}
+
+async function closeReject() {
+  if (rejectModal.reason.trim() && !(await askDiscard())) return
+  rejectModal.show = false
 }
 
 async function confirmReject() {
   const { set, reason } = rejectModal
-  rejectModal.set = null
+  rejectModal.show = false
   await setStatus(set, 'rejected', reason.trim())
+}
+
+// ── Shared by the lists and windows ─────────────────────────────
+const askDiscard = () =>
+  askConfirm({
+    title: 'Discard your changes?',
+    text: 'What you changed here has not been saved.',
+    action: 'Discard',
+  })
+
+// Clicking a message in the corner should not close the open window.
+function keepOpenForToast(event) {
+  if (event.detail.originalEvent.target.closest?.('.toast-msg')) event.preventDefault()
+}
+
+// Takes the row out of the list now, and deletes it once Undo is no longer offered.
+function removeWithUndo(list, table, row) {
+  const index = list.value.findIndex((r) => r.id === row.id)
+  if (index === -1) return
+  const [removed] = list.value.splice(index, 1)
+  const putBack = () => list.value.splice(index, 0, removed)
+  notifyUndo(`"${row.name}" deleted.`, {
+    undo: putBack,
+    commit: async () => {
+      const { error } = await db.from(table).delete().eq('id', row.id)
+      if (!error) return
+      putBack()
+      notifyError(error, `Could not delete "${row.name}".`)
+    },
+  })
 }
 
 // ── Quizzes ─────────────────────────────────────────────────────
@@ -452,11 +501,10 @@ async function saveRename(quiz) {
 }
 
 async function delQuiz(quiz) {
-  if (!confirm(`Delete quiz "${quiz.name}"? This cannot be undone.`)) return
-  // quiz_sets rows are removed by ON DELETE CASCADE
-  const { error } = await db.from('quizzes').delete().eq('id', quiz.id)
-  if (error) return notifyError(error, 'Could not delete the quiz.')
-  quizzes.value = quizzes.value.filter((q) => q.id !== quiz.id)
+  const title = `Delete quiz "${quiz.name}"?`
+  const text = 'Its question sets are kept.'
+  if (!(await askConfirm({ title, text, action: 'Delete' }))) return
+  removeWithUndo(quizzes, 'quizzes', quiz) // quiz_sets rows are removed by ON DELETE CASCADE
 }
 
 // ── Set Modal ────────────────────────────────────────────────────
@@ -487,13 +535,35 @@ const canSaveSet = computed(
     !setModal.questions.some((q) => q.uploading)
 )
 
+// What the window held when it opened, to tell whether something was changed.
+const setContent = () =>
+  JSON.stringify([
+    setModal.name,
+    setModal.questions.map(({ question, image, answer }) => [question, image, answer]),
+  ])
+let openedContent = ''
+
+const hasUnsavedSet = () =>
+  setModal.show &&
+  !setModal.loading &&
+  (setModal.generating ||
+    setModal.questions.some((q) => q.uploading) ||
+    setContent() !== openedContent)
+
+async function closeSetModal() {
+  if (setModal.saving) return
+  if (hasUnsavedSet() && !(await askDiscard())) return
+  setModal.show = false
+}
+
 let generateRun = 0
 
 async function generateQuestions() {
   const topic = setModal.topic.trim()
   if (!topic || setModal.generating) return
   const hasContent = setModal.questions.some((q) => q.question || q.image || q.answer)
-  if (hasContent && !confirm('Replace the questions in this set?')) return
+  const title = 'Replace the questions in this set?'
+  if (hasContent && !(await askConfirm({ title, action: 'Replace' }))) return
 
   const run = ++generateRun
   setModal.generating = true
@@ -513,20 +583,23 @@ async function generateQuestions() {
 }
 
 async function openSetModal(set = null) {
-  generateRun++
+  const run = ++generateRun
   setModal.topic = ''
   setModal.generating = false
   setModal.id = set?.id ?? null
   setModal.name = set?.name ?? ''
   setModal.saving = false
   setModal.questions = emptyQuestions()
+  setModal.loading = false
   setModal.show = true
+  openedContent = setContent()
   if (!set) return
 
   setModal.loading = true
   try {
     const existing = set.questions ?? (await fetchQuestions(set.id))
     patchSet(set.id, { questions: existing })
+    if (run !== generateRun) return // another set was opened in the meantime
     setModal.questions = emptyQuestions().map((blank, i) => {
       const q = existing.find((q) => q.position === i + 1)
       return {
@@ -536,11 +609,13 @@ async function openSetModal(set = null) {
         answer: q?.answer ?? '',
       }
     })
+    openedContent = setContent()
   } catch (e) {
+    if (run !== generateRun) return
     setModal.show = false
     notifyError(e, 'Could not load the set.')
   } finally {
-    setModal.loading = false
+    if (run === generateRun) setModal.loading = false
   }
 }
 
@@ -594,11 +669,23 @@ async function saveSet() {
 }
 
 async function delSet(set) {
-  if (!confirm(`Delete set "${set.name}"? This cannot be undone.`)) return
-  const { error } = await db.from('sets').delete().eq('id', set.id)
-  if (error) return notifyError(error, 'Could not delete the set.')
-  allSets.value = allSets.value.filter((s) => s.id !== set.id)
+  const title = `Delete set "${set.name}"?`
+  const text = 'Its questions are deleted too, and quizzes that use it lose this category.'
+  if (!(await askConfirm({ title, text, action: 'Delete' }))) return
+  removeWithUndo(allSets, 'sets', set)
 }
+
+// ── Leaving the page ────────────────────────────────────────────
+onBeforeRouteLeave(async () => {
+  if (hasUnsavedSet() && !(await askDiscard())) return false
+  await closeToast() // finish a delete, so the next page does not list it any more
+})
+
+function warnBeforeUnload(event) {
+  if (hasUnsavedSet()) event.preventDefault()
+}
+window.addEventListener('beforeunload', warnBeforeUnload)
+onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnload))
 
 // ── Load ────────────────────────────────────────────────────────
 onMounted(async () => {
@@ -993,15 +1080,6 @@ onMounted(async () => {
   to {
     transform: rotate(360deg);
   }
-}
-
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.2s;
-}
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
 }
 
 .link-btn {

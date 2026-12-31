@@ -31,20 +31,24 @@
         :class="toast.type === 'error' ? 'bi-exclamation-circle-fill' : 'bi-check-circle-fill'"
       ></i>
       {{ toast.message }}
+      <button v-if="toast.undo" class="toast-undo" @click="undoToast">Undo</button>
     </div>
   </Transition>
+  <ConfirmDialog />
 </template>
 
 <script setup>
 import { useRoute, useRouter } from 'vue-router'
 import { user, isSuperAdmin, signOut } from './lib/auth'
-import { toast } from './lib/notify'
+import { closeToast, toast, undoToast } from './lib/notify'
 import { canGenerate } from './lib/generate'
+import ConfirmDialog from './components/ConfirmDialog.vue'
 
 const route = useRoute()
 const router = useRouter()
 
 async function logout() {
+  await closeToast() // finish a delete that could still be undone
   await signOut()
   router.push('/')
 }

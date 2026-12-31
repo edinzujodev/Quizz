@@ -353,6 +353,7 @@ import { useRoute } from 'vue-router'
 import GameSetup from '../components/GameSetup.vue'
 import { db } from '../lib/db'
 import { GAME_TEXT, TEAM_COLORS } from '../lib/gameText'
+import { gameKey, inProgress } from '../lib/savedGame'
 import {
   firstLetters,
   formatClock,
@@ -367,7 +368,7 @@ import {
 
 const route = useRoute()
 const quizId = route.params.id
-const STORAGE_KEY = `quizz:game:${quizId}`
+const STORAGE_KEY = gameKey(quizId)
 const LANGUAGE_KEY = 'quizz:language'
 const TIMER_OPTIONS = [0, 15, 30, 60]
 const NOTE_MS = 2500
@@ -436,8 +437,7 @@ function restore() {
     timerSeconds.value = saved.timerSeconds
     Object.assign(questionStates, saved.questionStates)
     // continue a game in progress; otherwise ask about the teams again
-    started.value =
-      Object.keys(questionStates).length > 0 || teams.value.some((team) => team.score !== 0)
+    started.value = inProgress(saved)
   } catch {
     // unreadable or blocked storage: start a fresh game
   }

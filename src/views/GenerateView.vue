@@ -181,6 +181,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { db } from '../lib/db'
 import { isSuperAdmin } from '../lib/auth'
+import { askConfirm } from '../lib/confirm'
 import { notify, notifyError } from '../lib/notify'
 import { uploadImage } from '../lib/storage'
 import { pickQuestions, requestCategories, requestQuestions } from '../lib/generate'
@@ -250,8 +251,16 @@ const usedAnswers = () =>
   draft.categories.flatMap((cat) => cat.questions.map((q) => q.answer).filter(Boolean))
 const options = () => ({ language: draft.language, difficulty: draft.difficulty })
 
-function reset() {
-  if (!confirm('Throw away this draft and start over?')) return
+// Asks first if the category has questions that would be lost.
+async function mayReplace(cat, title, action) {
+  if (!hasContent(cat)) return true
+  // it may have started loading while the window was open
+  return (await askConfirm({ title, action })) && !isBusy(cat)
+}
+
+async function reset() {
+  const title = 'Throw away this draft and start over?'
+  if (!(await askConfirm({ title, action: 'Start over' }))) return
   Object.assign(draft, emptyDraft())
 }
 
@@ -270,7 +279,7 @@ async function suggest() {
 }
 
 async function swap(cat) {
-  if (hasContent(cat) && !confirm(`Replace "${cat.name}" and its questions?`)) return
+  if (!(await mayReplace(cat, `Replace "${cat.name}" and its questions?`, 'Replace'))) return
   cat.status = 'swapping'
   cat.error = ''
   try {
@@ -284,8 +293,8 @@ async function swap(cat) {
   }
 }
 
-function remove(cat) {
-  if (hasContent(cat) && !confirm(`Remove "${cat.name}" and its questions?`)) return
+async function remove(cat) {
+  if (!(await mayReplace(cat, `Remove "${cat.name}" and its questions?`, 'Remove'))) return
   draft.categories = draft.categories.filter((c) => c.key !== cat.key)
 }
 
@@ -305,7 +314,8 @@ async function fill(cat, ask = false) {
     cat.error = 'Enter a name or a topic first.'
     return
   }
-  if (ask && hasContent(cat) && !confirm(`Replace all questions in "${cat.name}"?`)) return
+  const title = `Replace all questions in "${cat.name}"?`
+  if (ask && !(await mayReplace(cat, title, 'Replace'))) return
   cat.status = 'filling'
   cat.error = ''
   try {

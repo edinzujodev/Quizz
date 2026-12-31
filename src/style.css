@@ -75,6 +75,41 @@ body {
   box-shadow: 0 24px 80px rgba(0, 0, 0, 0.7);
 }
 
+/* windows built with Reka UI fade in and out */
+.v-modal-bg[data-state='open'] {
+  animation: modal-fade 0.2s;
+}
+.v-modal-bg[data-state='closed'] {
+  animation: modal-fade 0.2s reverse;
+}
+@keyframes modal-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.confirm-bg {
+  z-index: 1100; /* above the window that asks */
+}
+.confirm-modal {
+  width: min(420px, 94vw);
+}
+.confirm-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+.confirm-text {
+  margin-top: 0.5rem;
+  color: #94a3b8;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.confirm-foot {
+  justify-content: flex-end;
+}
+
 .v-modal-head {
   padding: 1.1rem 1.4rem;
   border-bottom: 1px solid var(--border);
@@ -181,6 +216,20 @@ body {
   color: #fff;
 }
 
+.btn-danger {
+  background: #dc2626;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.55rem 1.1rem;
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.btn-danger:hover {
+  background: #b91c1c;
+}
+
 .btn-danger-soft {
   background: rgba(239, 68, 68, 0.12);
   border: 1px solid rgba(239, 68, 68, 0.3);
@@ -248,6 +297,18 @@ body {
   gap: 0.5rem;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
   z-index: 1200;
+  pointer-events: auto; /* also while a window is open */
+}
+.toast-undo {
+  margin-left: 0.4rem;
+  padding: 0.25rem 0.7rem;
+  background: rgba(0, 0, 0, 0.8);
+  border: none;
+  border-radius: 6px;
+  color: #fff;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
 }
 .toast-msg.toast-error {
   background: var(--red);

@@ -17,40 +17,46 @@
     </div>
 
     <div v-else class="quiz-grid">
-      <div
+      <RouterLink
         v-for="(quiz, i) in filteredQuizzes"
         :key="quiz.id"
         class="quiz-card"
         :style="{ '--accent': COLORS[i % COLORS.length] }"
-        @click="router.push(`/game/${quiz.id}`)"
+        :to="`/game/${quiz.id}`"
       >
-        <div class="card-glow"></div>
         <div class="card-body">
-          <div class="card-top">
-            <span class="card-num">#{{ quiz.id }}</span>
-            <span class="card-count"
-              >{{ quiz.set_count }} set{{ quiz.set_count !== 1 ? 's' : '' }}</span
-            >
-          </div>
+          <span v-if="STATUS[status(quiz)].badge" class="card-badge">
+            {{ STATUS[status(quiz)].badge }}
+          </span>
           <div class="card-name">{{ quiz.name }}</div>
+          <div class="card-topics">{{ topics(quiz) }}</div>
           <div class="card-date">{{ formatDate(quiz.date) }}</div>
         </div>
-        <div class="card-play">Play <i class="bi bi-play-circle-fill"></i></div>
-      </div>
+        <div class="card-play">
+          {{ STATUS[status(quiz)].action }} <i class="bi bi-play-circle-fill"></i>
+        </div>
+      </RouterLink>
     </div>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
 import { db } from '../lib/db'
 import { notifyError } from '../lib/notify'
+import { gameStatus } from '../lib/savedGame'
 
-const router = useRouter()
 const quizzes = ref([])
 const search = ref('')
 const loading = ref(true)
+const quizSets = ref({}) // quiz id → its sets, as { id, name }
+
+const STATUS = {
+  new: { action: 'Play' },
+  playing: { action: 'Continue', badge: 'In progress' },
+  finished: { action: 'See result', badge: 'Finished' },
+}
+const SHOWN_TOPICS = 3
 
 const COLORS = ['#3b82f6', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#ef4444']
 
@@ -68,7 +74,34 @@ function formatDate(d) {
   })
 }
 
+const setsOf = (quiz) => quizSets.value[quiz.id] ?? []
+const status = (quiz) => gameStatus(quiz.id, setsOf(quiz).length * 5)
+
+function topics(quiz) {
+  const names = setsOf(quiz).map((set) => set.name)
+  if (!names.length) return `${quiz.set_count} ${quiz.set_count === 1 ? 'category' : 'categories'}`
+  const more = names.length - SHOWN_TOPICS
+  return names.slice(0, SHOWN_TOPICS).join(' · ') + (more > 0 ? ` +${more}` : '')
+}
+
+// The categories are an extra: without them the list still works.
+async function loadSets() {
+  const [links, sets] = await Promise.all([
+    db.from('quiz_sets').select('quiz_id, set_id'),
+    db.from('sets').select('id, name').eq('status', 'approved').order('name'),
+  ])
+  if (links.error || sets.error) return
+  const result = {}
+  for (const set of sets.data) {
+    for (const link of links.data.filter((l) => l.set_id === set.id)) {
+      ;(result[link.quiz_id] ??= []).push(set)
+    }
+  }
+  quizSets.value = result
+}
+
 onMounted(async () => {
+  loadSets()
   const { data, error } = await db
     .from('quiz_summaries')
     .select('*')
@@ -114,9 +147,11 @@ onMounted(async () => {
 .quiz-card {
   background: #0d1230;
   border: 1px solid var(--border);
+  border-top: 3px solid var(--accent);
   border-radius: 14px;
   overflow: hidden;
-  cursor: pointer;
+  color: inherit;
+  text-decoration: none;
   transition:
     transform 0.2s,
     box-shadow 0.2s;
@@ -130,39 +165,26 @@ onMounted(async () => {
   border-color: var(--accent);
 }
 
-.card-glow {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: var(--accent);
+.quiz-card:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.card-badge {
+  float: right;
+  margin-left: 0.6rem;
+  padding: 3px 10px;
+  border-radius: 20px;
+  background: var(--gold);
+  color: #000;
+  font-size: 0.72rem;
+  font-weight: 700;
 }
 .card-body {
   padding: 1.2rem 1.2rem 0.8rem;
   flex: 1;
 }
 
-.card-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.8rem;
-}
-.card-num {
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--muted);
-}
-.card-count {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  padding: 2px 10px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--muted);
-}
 .card-name {
   font-size: 1.2rem;
   font-weight: 700;
@@ -170,9 +192,15 @@ onMounted(async () => {
   margin-bottom: 0.4rem;
   line-height: 1.3;
 }
+.card-topics {
+  margin-bottom: 0.5rem;
+  color: #cbd5e1;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
 .card-date {
   font-size: 0.78rem;
-  color: var(--muted);
+  color: #94a3b8;
 }
 
 .card-play {
