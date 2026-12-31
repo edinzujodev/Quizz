@@ -31,6 +31,9 @@ CREATE TABLE IF NOT EXISTS quizzes (
   date       timestamptz NOT NULL DEFAULT now(),
   created_by uuid REFERENCES neon_auth."user"
 );
+-- shown on the quiz list; icon is a name from src/lib/quizTheme.js
+ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS theme varchar(200);
+ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS icon varchar(40);
 
 -- quiz links to sets (not individual questions)
 CREATE TABLE IF NOT EXISTS quiz_sets (

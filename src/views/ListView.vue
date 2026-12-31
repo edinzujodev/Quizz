@@ -24,12 +24,16 @@
         :style="{ '--accent': COLORS[i % COLORS.length] }"
         :to="`/game/${quiz.id}`"
       >
+        <div v-if="quiz.theme" class="card-theme">
+          <i class="bi" :class="`bi-${themeIcon(quiz.icon)}`" aria-hidden="true"></i>
+          <span class="card-theme-text">{{ quiz.theme }}</span>
+        </div>
         <div class="card-body">
           <span v-if="STATUS[status(quiz)].badge" class="card-badge">
             {{ STATUS[status(quiz)].badge }}
           </span>
           <div class="card-name">{{ quiz.name }}</div>
-          <div class="card-topics">{{ topics(quiz) }}</div>
+          <div v-if="!quiz.theme" class="card-topics">{{ topics(quiz) }}</div>
           <div class="card-date">{{ formatDate(quiz.date) }}</div>
         </div>
         <div class="card-play">
@@ -45,6 +49,7 @@ import { ref, computed, onMounted } from 'vue'
 import { db } from '../lib/db'
 import { notifyError } from '../lib/notify'
 import { gameStatus } from '../lib/savedGame'
+import { themeIcon } from '../lib/quizTheme'
 
 const quizzes = ref([])
 const search = ref('')
@@ -179,6 +184,30 @@ onMounted(async () => {
   color: #000;
   font-size: 0.72rem;
   font-weight: 700;
+}
+.card-theme {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-height: 92px;
+  padding: 1rem 1.2rem;
+  background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 60%, #0d1230), #0d1230);
+}
+.card-theme .bi {
+  font-size: 2.2rem;
+  line-height: 1;
+  color: #fff;
+}
+.card-theme-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 .card-body {
   padding: 1.2rem 1.2rem 0.8rem;

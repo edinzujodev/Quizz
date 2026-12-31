@@ -26,6 +26,20 @@
       </div>
     </div>
 
+    <div class="theme-row">
+      <div class="theme-field">
+        <label class="f-label" for="quiz-theme">Theme (optional, shown on the quiz list)</label>
+        <input
+          id="quiz-theme"
+          v-model="theme"
+          class="f-input"
+          placeholder="e.g. Winter holidays"
+          maxlength="200"
+        />
+      </div>
+      <IconPicker v-if="theme.trim()" v-model="icon" />
+    </div>
+
     <input
       v-model="search"
       class="f-input search-bar"
@@ -84,6 +98,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { db } from '../lib/db'
 import { user, isSuperAdmin } from '../lib/auth'
 import { notify, notifyError } from '../lib/notify'
+import { DEFAULT_ICON, saveTheme, themeIcon } from '../lib/quizTheme'
+import IconPicker from '../components/IconPicker.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -94,6 +110,8 @@ const search = ref('')
 const loading = ref(true)
 const loadError = ref('')
 const quizName = ref('')
+const theme = ref('')
+const icon = ref(DEFAULT_ICON)
 const selected = ref(new Set())
 const saving = ref(false)
 
@@ -131,13 +149,19 @@ async function save() {
     p_name: quizName.value.trim(),
     p_set_ids: [...selected.value],
   })
+  if (error) {
+    saving.value = false
+    return notifyError(error, 'Could not save the quiz.')
+  }
+  const themeSaved = await saveTheme(id, theme.value, icon.value)
   saving.value = false
-  if (error) return notifyError(error, 'Could not save the quiz.')
 
   const n = selected.value.size
-  notify(`"${quizName.value.trim()}" saved with ${n} set${n !== 1 ? 's' : ''}!`)
+  if (themeSaved) notify(`"${quizName.value.trim()}" saved with ${n} set${n !== 1 ? 's' : ''}!`)
   if (editId) return router.push('/admin?tab=quizzes')
   quizName.value = ''
+  theme.value = ''
+  icon.value = DEFAULT_ICON
   selected.value = new Set()
   return id
 }
@@ -146,7 +170,7 @@ onMounted(async () => {
   const requests = [db.from('sets').select('id, name').eq('status', 'approved').order('name')]
   if (editId) {
     requests.push(
-      db.from('quizzes').select('name, created_by').eq('id', editId).maybeSingle(),
+      db.from('quizzes').select('name, created_by, theme, icon').eq('id', editId).maybeSingle(),
       db.from('quiz_sets').select('set_id').eq('quiz_id', editId)
     )
   }
@@ -163,6 +187,8 @@ onMounted(async () => {
     sets.value = setsRes.data.map((s) => ({ ...s, open: false, questions: null }))
     if (editId) {
       quizName.value = quizRes.data.name
+      theme.value = quizRes.data.theme ?? ''
+      icon.value = themeIcon(quizRes.data.icon)
       selected.value = new Set(quizSetsRes.data.map((r) => r.set_id))
     }
   }
@@ -206,6 +232,17 @@ onMounted(async () => {
 }
 .quiz-name-input {
   min-width: 220px;
+}
+
+.theme-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-bottom: 1.4rem;
+}
+.theme-field {
+  flex: 0 1 380px;
 }
 
 .search-bar {

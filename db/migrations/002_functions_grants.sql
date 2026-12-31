@@ -67,7 +67,8 @@ $$;
 -- Quiz list with set counts, so clients do not download every quiz_sets row.
 CREATE OR REPLACE VIEW quiz_summaries WITH (security_invoker = true) AS
 SELECT q.id, q.name, q.date, q.created_by,
-       (SELECT count(*) FROM quiz_sets qs WHERE qs.quiz_id = q.id)::int AS set_count
+       (SELECT count(*) FROM quiz_sets qs WHERE qs.quiz_id = q.id)::int AS set_count,
+       q.theme, q.icon
 FROM quizzes q;
 
 -- ── API access ────────────────────────────────────────────────

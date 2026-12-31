@@ -25,7 +25,7 @@
           />
         </div>
         <div class="field">
-          <label class="f-label" for="gen-theme">Theme (optional)</label>
+          <label class="f-label" for="gen-theme">Theme (shown on quiz list)</label>
           <input
             id="gen-theme"
             v-model="draft.theme"
@@ -49,6 +49,7 @@
             <option value="hard">Hard</option>
           </select>
         </div>
+        <IconPicker v-if="draft.theme.trim()" v-model="draft.icon" class="gen-icons" />
         <button v-if="!draft.categories.length" class="btn-gold" :disabled="planning">
           <span v-if="planning" class="mini-spin"></span>
           {{ planning ? 'Thinking…' : 'Suggest categories' }}
@@ -182,6 +183,8 @@ import { useRouter } from 'vue-router'
 import { db } from '../lib/db'
 import { isSuperAdmin } from '../lib/auth'
 import { askConfirm } from '../lib/confirm'
+import { DEFAULT_ICON, saveTheme } from '../lib/quizTheme'
+import IconPicker from '../components/IconPicker.vue'
 import { notify, notifyError } from '../lib/notify'
 import { uploadImage } from '../lib/storage'
 import { pickQuestions, requestCategories, requestQuestions } from '../lib/generate'
@@ -205,6 +208,7 @@ const emptyDraft = () => ({
   quizId: null,
   name: '',
   theme: '',
+  icon: DEFAULT_ICON,
   language: 'Bosnian',
   difficulty: 'mixed',
   categories: [],
@@ -407,8 +411,9 @@ async function save() {
       p_set_ids: draft.categories.map((cat) => cat.setId),
     })
     if (error) throw error
+    const themeSaved = await saveTheme(quizId, draft.theme, draft.icon)
     Object.assign(draft, emptyDraft())
-    notify('Quiz saved. Have fun!')
+    if (themeSaved) notify('Quiz saved. Have fun!')
     router.push(`/game/${quizId}`)
   } catch (e) {
     notifyError(e, 'Could not save the quiz. Your draft is still here, so you can try again.')
@@ -474,6 +479,9 @@ select.f-input option {
 .link-btn:disabled {
   opacity: 0.5;
   cursor: default;
+}
+.gen-icons {
+  grid-column: 1 / -1;
 }
 .cat-name {
   flex: 1 1 180px;
