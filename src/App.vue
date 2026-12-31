@@ -159,4 +159,21 @@ html:fullscreen .navbar-game {
   padding: 0.3rem 0.7rem;
   font-size: 0.78rem;
 }
+
+@media (max-width: 760px) {
+  .navbar {
+    gap: 0.8rem;
+    padding: 0 1rem;
+  }
+  .nav-links {
+    gap: 1rem;
+    min-width: 0;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  .user-role-badge,
+  .user-email {
+    display: none;
+  }
+}
 </style>

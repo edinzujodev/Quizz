@@ -2,7 +2,7 @@
   <div class="login-page">
     <div class="login-card">
       <div class="login-brand"><span class="brand-q">Q</span>uizzCo</div>
-      <p class="login-sub">Admin sign in</p>
+      <p class="login-sub">Sign in to manage quizzes</p>
 
       <form class="login-form" @submit.prevent="submit">
         <div class="field">

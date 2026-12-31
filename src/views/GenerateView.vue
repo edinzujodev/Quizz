@@ -1,7 +1,7 @@
 <template>
   <div class="page">
     <div class="gen-head">
-      <h1 class="gen-title">Generate Quiz</h1>
+      <h1 class="page-title">Generate Quiz</h1>
       <button v-if="draft.categories.length" class="btn-ghost" :disabled="saving" @click="reset">
         <i class="bi bi-arrow-counterclockwise"></i> Start over
       </button>
@@ -435,12 +435,6 @@ async function save() {
 .gen-actions {
   justify-content: flex-end;
   margin-top: 1.2rem;
-}
-.gen-title {
-  font-family: 'Bebas Neue', sans-serif;
-  font-size: 2rem;
-  letter-spacing: 0.06em;
-  color: #fff;
 }
 .gen-form {
   display: grid;

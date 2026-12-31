@@ -1,51 +1,9 @@
 <template>
-  <div class="page">
-    <div class="builder-header">
-      <div class="builder-title-wrap">
-        <h1 class="builder-title">{{ editId ? 'Edit Quiz' : 'Create Quiz' }}</h1>
-        <span class="sel-badge"
-          >{{ selected.size }} set{{ selected.size !== 1 ? 's' : '' }} selected</span
-        >
-      </div>
-      <div class="builder-actions">
-        <input
-          v-model="quizName"
-          class="f-input quiz-name-input"
-          placeholder="Quiz name…"
-          maxlength="100"
-        />
-        <button
-          class="btn-gold"
-          :disabled="saving || !quizName.trim() || selected.size === 0"
-          style="white-space: nowrap"
-          @click="save"
-        >
-          <span v-if="saving" class="mini-spin"></span>
-          {{ editId ? 'Save Changes' : 'Save Quiz' }}
-        </button>
-      </div>
-    </div>
-
-    <div class="theme-row">
-      <div class="theme-field">
-        <label class="f-label" for="quiz-theme">Theme (optional, shown on the quiz list)</label>
-        <input
-          id="quiz-theme"
-          v-model="theme"
-          class="f-input"
-          placeholder="e.g. Winter holidays"
-          maxlength="200"
-        />
-      </div>
-      <IconPicker v-if="theme.trim()" v-model="icon" />
-    </div>
-
-    <input
-      v-model="search"
-      class="f-input search-bar"
-      placeholder="Search sets…"
-      autocomplete="off"
-    />
+  <div class="page builder">
+    <RouterLink to="/admin?tab=quizzes" class="back-link">
+      <i class="bi bi-chevron-left" aria-hidden="true"></i>All quizzes
+    </RouterLink>
+    <h1 class="page-title">{{ editId ? 'Edit quiz' : 'New quiz' }}</h1>
 
     <div v-if="loading" class="center-spin"><div class="spinner"></div></div>
 
@@ -54,49 +12,101 @@
       <p>{{ loadError }}</p>
     </div>
 
-    <div v-else-if="filtered.length === 0" class="empty-state">
-      <i class="bi bi-collection"></i>
-      <p>No approved sets available yet.</p>
-    </div>
-
-    <div v-else class="sets-grid">
-      <div
-        v-for="set in filtered"
-        :key="set.id"
-        class="set-card"
-        :class="{ 'set-selected': selected.has(set.id) }"
-        @click="toggle(set.id)"
-      >
-        <div class="set-card-head">
-          <div class="set-check" :class="{ checked: selected.has(set.id) }">
-            <i v-if="selected.has(set.id)" class="bi bi-check"></i>
-          </div>
-          <span class="set-name">{{ set.name }}</span>
+    <template v-else>
+      <section class="panel details">
+        <div>
+          <label class="f-label" for="quiz-name">Quiz name</label>
+          <input
+            id="quiz-name"
+            v-model="quizName"
+            class="f-input quiz-name-input"
+            placeholder="e.g. Friday night quiz"
+            maxlength="100"
+          />
         </div>
-        <button class="preview-btn" @click.stop="togglePreview(set)">
-          <i class="bi" :class="set.open ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
-          {{ set.open ? 'Hide answers' : 'Preview answers' }}
-        </button>
-        <ol v-if="set.open" class="set-questions">
-          <li v-if="!set.questions" class="set-q-row">Loading…</li>
-          <li v-for="q in set.questions" :key="q.id" class="set-q-row">
-            <span class="q-pts">{{ q.position * 100 }}</span>
-            <span class="q-answer">{{ q.answer }}</span>
-            <a v-if="q.image" :href="q.image" target="_blank" class="q-img-link" @click.stop>
-              <i class="bi bi-image"></i>
-            </a>
-          </li>
-        </ol>
+        <div>
+          <label class="f-label" for="quiz-theme">Theme on the quiz card (optional)</label>
+          <input
+            id="quiz-theme"
+            v-model="theme"
+            class="f-input"
+            placeholder="e.g. Winter holidays"
+            maxlength="200"
+          />
+        </div>
+        <IconPicker v-if="theme.trim()" v-model="icon" class="icon-row" />
+      </section>
+
+      <div class="pick-head">
+        <h2 class="pick-title">Choose categories</h2>
+        <input
+          v-model="search"
+          class="f-input search-bar"
+          placeholder="Search categories…"
+          aria-label="Search categories"
+          autocomplete="off"
+        />
       </div>
-    </div>
+
+      <p v-if="filtered.length === 0" class="empty-state">
+        {{ search ? 'No category matches your search.' : 'No approved categories yet.' }}
+      </p>
+      <div v-else class="sets-grid">
+        <div
+          v-for="set in filtered"
+          :key="set.id"
+          class="set-card"
+          :class="{ 'set-selected': selected.has(set.id) }"
+        >
+          <label class="set-card-head">
+            <input
+              type="checkbox"
+              class="set-check"
+              :checked="selected.has(set.id)"
+              @change="toggle(set.id)"
+            />
+            <span class="set-name">{{ set.name }}</span>
+          </label>
+          <button class="text-btn" :aria-expanded="set.open" @click="togglePreview(set)">
+            {{ set.open ? 'Hide answers' : 'Show answers' }}
+          </button>
+          <ol v-if="set.open" class="set-questions">
+            <li v-if="!set.questions">Loading…</li>
+            <li v-for="q in set.questions" :key="q.id">
+              <b>{{ q.position * 100 }}</b>
+              <span class="q-answer">{{ q.answer }}</span>
+              <a
+                v-if="q.image"
+                :href="q.image"
+                target="_blank"
+                rel="noopener"
+                :aria-label="`Open picture for ${q.answer}`"
+              >
+                <i class="bi bi-image"></i>
+              </a>
+            </li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="save-bar">
+        <span class="save-note">{{ hint }}</span>
+        <RouterLink to="/admin?tab=quizzes" class="btn-ghost">Cancel</RouterLink>
+        <button class="btn-gold" :disabled="saving || !canSave" @click="save">
+          <span v-if="saving" class="mini-spin"></span>
+          {{ editId ? 'Save changes' : 'Create quiz' }}
+        </button>
+      </div>
+    </template>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { ref, computed, onBeforeUnmount, onMounted } from 'vue'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { db } from '../lib/db'
 import { user, isSuperAdmin } from '../lib/auth'
+import { askDiscard } from '../lib/confirm'
 import { notify, notifyError } from '../lib/notify'
 import { DEFAULT_ICON, saveTheme, themeIcon } from '../lib/quizTheme'
 import IconPicker from '../components/IconPicker.vue'
@@ -120,6 +130,36 @@ const filtered = computed(() => {
   return s ? sets.value.filter((set) => set.name.toLowerCase().includes(s)) : sets.value
 })
 
+const canSave = computed(() => Boolean(quizName.value.trim()) && selected.value.size > 0)
+const hint = computed(() => {
+  const n = selected.value.size
+  if (!quizName.value.trim()) return 'Add a quiz name to save.'
+  return n
+    ? `${n} ${n === 1 ? 'category' : 'categories'} chosen`
+    : 'Choose at least one category to save.'
+})
+
+// ── Unsaved changes ─────────────────────────────────────────────
+const content = () =>
+  JSON.stringify([
+    quizName.value,
+    theme.value,
+    icon.value,
+    [...selected.value].sort((a, b) => a - b),
+  ])
+let savedContent = content()
+const hasChanges = () => content() !== savedContent
+
+onBeforeRouteLeave(async () => {
+  if (saving.value) return false
+  return !hasChanges() || askDiscard()
+})
+function warnBeforeUnload(event) {
+  if (hasChanges()) event.preventDefault()
+}
+window.addEventListener('beforeunload', warnBeforeUnload)
+onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnload))
+
 function toggle(id) {
   const s = new Set(selected.value)
   s.has(id) ? s.delete(id) : s.add(id)
@@ -142,7 +182,7 @@ async function togglePreview(set) {
 }
 
 async function save() {
-  if (!quizName.value.trim() || !selected.value.size) return
+  if (!canSave.value) return
   saving.value = true
   const { data: id, error } = await db.rpc('save_quiz', {
     p_quiz_id: editId,
@@ -156,14 +196,9 @@ async function save() {
   const themeSaved = await saveTheme(id, theme.value, icon.value)
   saving.value = false
 
-  const n = selected.value.size
-  if (themeSaved) notify(`"${quizName.value.trim()}" saved with ${n} set${n !== 1 ? 's' : ''}!`)
-  if (editId) return router.push('/admin?tab=quizzes')
-  quizName.value = ''
-  theme.value = ''
-  icon.value = DEFAULT_ICON
-  selected.value = new Set()
-  return id
+  savedContent = content()
+  if (themeSaved) notify(`"${quizName.value.trim()}" saved.`)
+  router.push('/admin?tab=quizzes')
 }
 
 onMounted(async () => {
@@ -190,6 +225,9 @@ onMounted(async () => {
       theme.value = quizRes.data.theme ?? ''
       icon.value = themeIcon(quizRes.data.icon)
       selected.value = new Set(quizSetsRes.data.map((r) => r.set_id))
+      // chosen ones first, but only when the page opens, so nothing jumps while choosing
+      sets.value.sort((a, b) => selected.value.has(b.id) - selected.value.has(a.id))
+      savedContent = content()
     }
   }
   loading.value = false
@@ -197,201 +235,149 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.builder-header {
+.builder {
+  padding-bottom: 0;
+}
+.builder > * {
+  max-width: 1100px;
+  margin-inline: auto;
+}
+.back-link {
   display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+.back-link:hover {
+  color: #fff;
+}
+.page-title {
+  margin-block: 0.5rem 1.2rem;
+}
+.panel {
+  padding: 1.4rem;
+  background: #0f1638;
+  border-radius: 16px;
+}
+.details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 1.2rem;
+}
+.icon-row {
+  grid-column: 1 / -1;
+}
+.pick-head {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  flex-wrap: wrap;
-  margin-bottom: 1.2rem;
+  margin-block: 2rem 1rem;
 }
-.builder-title-wrap {
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-}
-.builder-title {
-  font-family: 'Bebas Neue', sans-serif;
-  font-size: 2rem;
-  letter-spacing: 0.06em;
+.pick-title {
   color: #fff;
-}
-.sel-badge {
-  background: rgba(245, 197, 24, 0.12);
-  border: 1px solid rgba(245, 197, 24, 0.3);
-  border-radius: 20px;
-  padding: 3px 12px;
-  font-size: 0.75rem;
+  font-size: 1.2rem;
   font-weight: 700;
-  color: var(--gold);
 }
-.builder-actions {
-  display: flex;
-  gap: 0.6rem;
-  align-items: center;
-}
-.quiz-name-input {
-  min-width: 220px;
-}
-
-.theme-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 1rem;
-  margin-bottom: 1.4rem;
-}
-.theme-field {
-  flex: 0 1 380px;
-}
-
 .search-bar {
-  max-width: 380px;
-  margin-bottom: 1.4rem;
+  max-width: 300px;
 }
-
 .center-spin {
   display: flex;
   justify-content: center;
   padding: 4rem;
 }
-
 .empty-state {
-  text-align: center;
-  padding: 5rem;
+  padding: 4rem 1rem;
   color: var(--muted);
+  text-align: center;
 }
 .empty-state i {
-  font-size: 3rem;
   display: block;
   margin-bottom: 1rem;
+  font-size: 2.5rem;
 }
 
 .sets-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  align-items: start;
+  gap: 0.8rem;
 }
-
 .set-card {
-  background: #0d1230;
-  border: 2px solid var(--border);
-  border-radius: 14px;
   padding: 1rem 1.1rem;
-  cursor: pointer;
-  transition:
-    border-color 0.15s,
-    box-shadow 0.15s;
+  background: #0f1638;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 2px transparent;
+  transition: box-shadow 0.15s;
 }
 .set-card:hover {
-  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.15);
 }
-.set-selected {
-  border-color: var(--gold) !important;
-  background: rgba(245, 197, 24, 0.04);
-  box-shadow: 0 0 0 3px rgba(245, 197, 24, 0.12);
+.set-selected,
+.set-selected:hover {
+  background: rgba(245, 197, 24, 0.1);
+  box-shadow: inset 0 0 0 2px var(--gold);
 }
-
 .set-card-head {
   display: flex;
   align-items: center;
   gap: 0.7rem;
-  margin-bottom: 0.85rem;
+  margin: -1rem -1.1rem 0;
+  padding: 1rem 1.1rem 0.5rem;
+  cursor: pointer;
 }
-
 .set-check {
+  flex-shrink: 0;
   width: 20px;
   height: 20px;
-  border: 2px solid #334155;
-  border-radius: 5px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1rem;
-  color: #000;
-  flex-shrink: 0;
-  transition: all 0.15s;
-}
-.set-check.checked {
-  background: var(--gold);
-  border-color: var(--gold);
-}
-
-.set-name {
-  font-size: 1rem;
-  font-weight: 700;
-  color: #fff;
-  line-height: 1.2;
-}
-
-.preview-btn {
-  background: none;
-  border: none;
-  color: var(--muted);
-  font-size: 0.75rem;
+  accent-color: var(--gold);
   cursor: pointer;
-  padding: 0.3rem 0;
-  margin-top: 0.4rem;
 }
-.preview-btn:hover {
+.set-name {
   color: #fff;
+  font-weight: 600;
+  line-height: 1.3;
 }
 .set-questions {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.6rem;
   list-style: none;
-  padding: 0;
-  margin: 0;
+  color: #cbd5e1;
+  font-size: 0.88rem;
+}
+.set-questions li {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  gap: 0.6rem;
+}
+.set-questions b {
+  color: var(--gold);
+}
+.set-questions a {
+  color: #93c5fd;
+}
+.q-answer {
+  flex: 1;
 }
 
-.set-q-row {
+.save-bar {
+  position: sticky;
+  bottom: 0;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 0.8rem;
+  gap: 0.8rem;
+  margin-top: 1.5rem;
+  padding: 1rem 0;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
 }
-
-.q-pts {
-  font-family: 'Bebas Neue', sans-serif;
-  font-size: 0.85rem;
-  color: var(--gold);
-  min-width: 32px;
-  flex-shrink: 0;
-}
-
-.q-answer {
-  color: #94a3b8;
+.save-note {
   flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.q-img-link {
-  color: #475569;
-  text-decoration: none;
-  font-size: 0.8rem;
-  flex-shrink: 0;
-}
-.q-img-link:hover {
-  color: var(--blue);
-}
-
-.mini-spin {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  border: 2px solid rgba(0, 0, 0, 0.3);
-  border-top-color: #000;
-  border-radius: 50%;
-  animation: spin 0.6s linear infinite;
-  margin-right: 4px;
-  vertical-align: middle;
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+  color: #cbd5e1;
+  font-size: 0.92rem;
 }
 </style>

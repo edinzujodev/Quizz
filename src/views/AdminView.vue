@@ -1,194 +1,145 @@
 <template>
   <div class="page">
-    <h1 class="admin-title">{{ isSuperAdmin ? 'Admin Panel' : 'My Sets' }}</h1>
+    <div class="admin-head">
+      <h1 class="page-title">{{ isSuperAdmin ? 'Admin' : 'My questions' }}</h1>
+      <RouterLink v-if="tab === 'quizzes'" to="/builder" class="btn-gold">
+        <i class="bi bi-plus-lg"></i> New quiz
+      </RouterLink>
+      <button v-else-if="tab === 'sets'" class="btn-gold" @click="openSetModal()">
+        <i class="bi bi-plus-lg"></i> New category
+      </button>
+    </div>
 
     <div class="tabs">
+      <button :class="['tab', tab === 'quizzes' && 'tab-active']" @click="tab = 'quizzes'">
+        Quizzes <span class="tab-count">{{ quizzes.length }}</span>
+      </button>
       <button :class="['tab', tab === 'sets' && 'tab-active']" @click="tab = 'sets'">
-        <i class="bi bi-collection"></i>
-        {{ isSuperAdmin ? 'All Sets' : 'My Sets' }}
-        <span class="tab-count">{{ sets.length }}</span>
+        Categories <span class="tab-count">{{ sets.length }}</span>
       </button>
       <button
         v-if="isSuperAdmin"
         :class="['tab', tab === 'approval' && 'tab-active']"
         @click="tab = 'approval'"
       >
-        <i class="bi bi-hourglass-split"></i> Approval Queue
+        To approve
         <span class="tab-count" :class="{ 'count-pending': pending.length > 0 }">{{
           pending.length
         }}</span>
       </button>
-      <button :class="['tab', tab === 'quizzes' && 'tab-active']" @click="tab = 'quizzes'">
-        <i class="bi bi-collection-play"></i> Quizzes
-        <span class="tab-count">{{ quizzes.length }}</span>
-      </button>
     </div>
 
-    <!-- ── SETS tab ───────────────────────────────────────────── -->
-    <div v-if="tab === 'sets'">
-      <div class="section-bar">
-        <input
-          v-model="setSearch"
-          class="f-input"
-          placeholder="Search sets…"
-          style="max-width: 280px"
-        />
-        <button class="btn-gold" @click="openSetModal()">
-          <i class="bi bi-plus-lg"></i> New Set
-        </button>
+    <div v-if="loading" class="center-spin"><div class="spinner"></div></div>
+
+    <!-- ── Quizzes ───────────────────────────────────────────── -->
+    <div v-else-if="tab === 'quizzes'" class="rows">
+      <div v-for="quiz in quizzes" :key="quiz.id" class="row">
+        <span class="row-icon">
+          <i class="bi" :class="`bi-${themeIcon(quiz.icon)}`" aria-hidden="true"></i>
+        </span>
+        <div class="row-main">
+          <div class="row-name">{{ quiz.name }}</div>
+          <div class="row-note">
+            <template v-if="quiz.theme">{{ quiz.theme }} · </template>
+            {{ quiz.set_count }} {{ quiz.set_count === 1 ? 'category' : 'categories' }} ·
+            {{ formatDate(quiz.date) }}
+          </div>
+        </div>
+        <div class="row-actions">
+          <RouterLink class="btn-soft" :to="`/builder/${quiz.id}`">
+            <i class="bi bi-pencil"></i> Edit
+          </RouterLink>
+          <button
+            class="btn-soft delete"
+            :aria-label="`Delete ${quiz.name}`"
+            @click="delQuiz(quiz)"
+          >
+            <i class="bi bi-trash"></i>
+          </button>
+        </div>
       </div>
+      <p v-if="quizzes.length === 0" class="empty-row">No quizzes yet. Create the first one.</p>
+    </div>
 
-      <div v-if="loading" class="center-spin"><div class="spinner"></div></div>
-
-      <div v-else class="sets-list">
-        <div v-for="set in filteredSets" :key="set.id" class="set-row">
-          <div class="set-row-main">
-            <div class="set-row-info">
-              <span class="set-row-name">{{ set.name }}</span>
-              <span class="status-badge" :class="`status-${set.status}`">{{ set.status }}</span>
-              <button class="link-btn" @click="toggleAnswers(set)">
-                {{ set.open ? 'Hide answers' : 'Show answers' }}
-              </button>
+    <!-- ── Categories ────────────────────────────────────────── -->
+    <template v-else-if="tab === 'sets'">
+      <input
+        v-model="setSearch"
+        class="f-input set-search"
+        placeholder="Search categories…"
+        aria-label="Search categories"
+      />
+      <div class="rows">
+        <div v-for="set in filteredSets" :key="set.id" class="row">
+          <div class="row-main">
+            <div class="row-name">
+              {{ set.name }}
+              <span v-if="set.status !== 'approved'" :class="['status', `status-${set.status}`]">
+                {{ set.status === 'pending' ? 'Waiting for approval' : 'Rejected' }}
+              </span>
             </div>
             <div v-if="set.status === 'rejected'" class="reject-reason">
-              <i class="bi bi-exclamation-circle"></i>
               {{ set.rejection_reason || 'No reason given.' }}
-              <span v-if="!isSuperAdmin">Edit the set and resubmit it for review.</span>
+              <span v-if="!isSuperAdmin">Edit it and send it again.</span>
             </div>
-            <div v-if="set.open" class="set-row-answers">
-              <span v-if="!set.questions" class="section-note">Loading…</span>
-              <span v-for="q in set.questions" :key="q.id" class="answer-chip">
-                <span class="chip-pts">{{ q.position * 100 }}</span>
-                {{ q.answer }}
+            <button class="text-btn" :aria-expanded="Boolean(set.open)" @click="toggleAnswers(set)">
+              {{ set.open ? 'Hide answers' : 'Show answers' }}
+            </button>
+            <div v-if="set.open" class="chips">
+              <span v-if="!set.questions" class="row-note">Loading…</span>
+              <span v-for="q in set.questions" :key="q.id" class="chip">
+                <b>{{ q.position * 100 }}</b> {{ q.answer }}
               </span>
             </div>
           </div>
-          <div class="set-row-actions">
+          <div class="row-actions">
             <button
               v-if="isSuperAdmin || set.status !== 'approved'"
-              class="btn-primary-soft"
-              title="Edit"
+              class="btn-soft"
               @click="openSetModal(set)"
             >
-              <i class="bi bi-pencil"></i>
+              <i class="bi bi-pencil"></i> Edit
             </button>
-            <button class="btn-danger-soft" title="Delete" @click="delSet(set)">
+            <button class="btn-soft delete" :aria-label="`Delete ${set.name}`" @click="delSet(set)">
               <i class="bi bi-trash"></i>
             </button>
           </div>
         </div>
-        <div v-if="filteredSets.length === 0" class="empty-row-full">No sets found.</div>
+        <p v-if="filteredSets.length === 0" class="empty-row">No categories found.</p>
       </div>
-    </div>
+    </template>
 
-    <!-- ── APPROVAL QUEUE (super admin only) ─────────────────── -->
-    <div v-if="tab === 'approval' && isSuperAdmin">
-      <div v-if="pending.length === 0" class="empty-state">
-        <i class="bi bi-check2-all"></i>
-        <p>No sets waiting for approval.</p>
-      </div>
-      <div v-else class="sets-list">
-        <div v-for="set in pending" :key="set.id" class="set-row">
-          <div class="set-row-main">
-            <div class="set-row-info">
-              <span class="set-row-name">{{ set.name }}</span>
-            </div>
-            <div class="set-row-answers">
-              <span v-for="q in set.questions" :key="q.id" class="answer-chip">
-                <span class="chip-pts">{{ q.position * 100 }}</span>
-                {{ q.answer }}
-                <a v-if="q.image" :href="q.image" target="_blank" class="chip-img" @click.stop>
-                  <i class="bi bi-image"></i>
-                </a>
-              </span>
-            </div>
-          </div>
-          <div class="set-row-actions">
-            <button class="btn-approve" @click="setStatus(set, 'approved')">
-              <i class="bi bi-check-lg"></i> Approve
-            </button>
-            <button class="btn-danger-soft" title="Reject" @click="openReject(set)">
-              <i class="bi bi-x-lg"></i>
-            </button>
+    <!-- ── To approve (super admin only) ─────────────────────── -->
+    <div v-else-if="isSuperAdmin" class="rows">
+      <div v-for="set in pending" :key="set.id" class="row">
+        <div class="row-main">
+          <div class="row-name">{{ set.name }}</div>
+          <div class="chips">
+            <span v-for="q in set.questions" :key="q.id" class="chip">
+              <b>{{ q.position * 100 }}</b> {{ q.answer }}
+              <a
+                v-if="q.image"
+                :href="q.image"
+                target="_blank"
+                rel="noopener"
+                :aria-label="`Open picture for ${q.answer}`"
+              >
+                <i class="bi bi-image"></i>
+              </a>
+            </span>
           </div>
         </div>
+        <div class="row-actions">
+          <button class="btn-soft approve" @click="setStatus(set, 'approved')">
+            <i class="bi bi-check-lg"></i> Approve
+          </button>
+          <button class="btn-soft delete" @click="openReject(set)">Reject</button>
+        </div>
       </div>
+      <p v-if="pending.length === 0" class="empty-row">Nothing is waiting for approval.</p>
     </div>
 
-    <!-- ── QUIZZES tab ───────────────────────────────────────── -->
-    <div v-if="tab === 'quizzes'">
-      <div class="section-bar">
-        <span class="section-note"
-          >To create a quiz go to
-          <RouterLink to="/builder" class="link-gold">Create Quiz</RouterLink>.</span
-        >
-      </div>
-      <div v-if="loading" class="center-spin"><div class="spinner"></div></div>
-      <div v-else class="table-wrap">
-        <table class="admin-table">
-          <thead>
-            <tr>
-              <th style="width: 50px">#</th>
-              <th>Quiz Name</th>
-              <th style="width: 120px">Date</th>
-              <th style="width: 80px">Sets</th>
-              <th style="width: 130px"></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="quiz in quizzes" :key="quiz.id">
-              <td class="td-id">{{ quiz.id }}</td>
-              <td>
-                <div v-if="renamingId === quiz.id" class="inline-rename">
-                  <input
-                    ref="renameInput"
-                    v-model="renameVal"
-                    class="f-input"
-                    style="padding: 0.3rem 0.6rem; font-size: 0.85rem"
-                    autofocus
-                    @keyup.enter="saveRename(quiz)"
-                    @keyup.escape="renamingId = null"
-                  />
-                  <button
-                    class="btn-gold"
-                    style="padding: 0.3rem 0.7rem; font-size: 0.8rem"
-                    @click="saveRename(quiz)"
-                  >
-                    Save
-                  </button>
-                  <button
-                    class="btn-ghost"
-                    style="padding: 0.3rem 0.7rem; font-size: 0.8rem"
-                    @click="renamingId = null"
-                  >
-                    Cancel
-                  </button>
-                </div>
-                <span v-else class="qv-name">{{ quiz.name }}</span>
-              </td>
-              <td class="td-date">{{ formatDate(quiz.date) }}</td>
-              <td class="td-qcount">{{ quiz.set_count }}</td>
-              <td class="td-actions">
-                <RouterLink class="btn-primary-soft" :to="`/builder/${quiz.id}`" title="Edit sets">
-                  <i class="bi bi-sliders"></i>
-                </RouterLink>
-                <button class="btn-primary-soft" title="Rename" @click="startRename(quiz)">
-                  <i class="bi bi-pencil"></i>
-                </button>
-                <button class="btn-danger-soft" @click="delQuiz(quiz)">
-                  <i class="bi bi-trash"></i>
-                </button>
-              </td>
-            </tr>
-            <tr v-if="quizzes.length === 0">
-              <td colspan="5" class="empty-row">No quizzes yet.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- ── Set Modal ──────────────────────────────────────────── -->
+    <!-- ── Category window ───────────────────────────────────── -->
     <DialogRoot :open="setModal.show" @update:open="(open) => open || closeSetModal()">
       <DialogPortal>
         <DialogOverlay class="v-modal-bg">
@@ -199,34 +150,45 @@
           >
             <div class="v-modal-head">
               <DialogTitle class="modal-heading">
-                {{ setModal.id ? 'Edit Set' : 'New Question Set' }}
+                {{ setModal.id ? 'Edit category' : 'New category' }}
               </DialogTitle>
               <button class="v-close" aria-label="Close" @click="closeSetModal">
                 <i class="bi bi-x-lg"></i>
               </button>
             </div>
-            <div class="v-modal-body">
-              <div v-if="setModal.loading" class="center-spin"><div class="spinner"></div></div>
-              <form v-if="canGenerate" class="field" @submit.prevent="generateQuestions">
+            <div v-if="setModal.loading" class="v-modal-body center-spin">
+              <div class="spinner"></div>
+            </div>
+            <div v-else class="v-modal-body set-form">
+              <div>
+                <label class="f-label" for="set-name">Category name</label>
+                <input
+                  id="set-name"
+                  v-model="setModal.name"
+                  class="f-input"
+                  maxlength="100"
+                  placeholder="e.g. 90s movies"
+                />
+              </div>
+
+              <form v-if="canGenerate" class="generate" @submit.prevent="generateQuestions">
                 <label class="f-label" for="generate-topic"
-                  >Generate with Claude
-                  <span class="f-hint">(only on this computer; check the answers)</span></label
+                  >Fill it in with Claude (optional)</label
                 >
-                <div class="img-field">
+                <div class="generate-row">
                   <input
                     id="generate-topic"
                     v-model="setModal.topic"
                     class="f-input"
                     maxlength="100"
-                    placeholder="Topic, e.g. 90s movies"
+                    placeholder="What should the questions be about?"
                   />
                   <button
                     type="submit"
-                    class="btn-ghost upload-btn"
+                    class="btn-soft"
                     :disabled="
                       !setModal.topic.trim() ||
                       setModal.generating ||
-                      setModal.loading ||
                       setModal.saving ||
                       setModal.questions.some((q) => q.uploading)
                     "
@@ -237,53 +199,41 @@
                   </button>
                 </div>
               </form>
-              <div class="field">
-                <label class="f-label"
-                  >Set Name <span class="f-hint">(e.g. "Pokémon Round 1")</span></label
-                >
-                <input v-model="setModal.name" class="f-input" placeholder="Set name…" />
-              </div>
 
-              <div class="questions-slots">
-                <div v-for="(q, idx) in setModal.questions" :key="idx" class="q-slot">
-                  <div class="q-slot-label">
-                    <span class="q-slot-pts">{{ (idx + 1) * 100 }} pts</span>
-                  </div>
-                  <div class="q-slot-fields">
-                    <input
+              <section v-for="(q, idx) in setModal.questions" :key="idx" class="question">
+                <h3 class="question-points">{{ (idx + 1) * 100 }} points</h3>
+                <PictureField
+                  v-model:image="q.image"
+                  v-model:uploading="q.uploading"
+                  :label="`${(idx + 1) * 100} points`"
+                />
+                <div class="question-fields">
+                  <div>
+                    <label class="f-label" :for="`question-${idx}`">Question</label>
+                    <textarea
+                      :id="`question-${idx}`"
                       v-model="q.question"
                       class="f-input"
-                      :placeholder="`Q${idx + 1} — question text (optional)`"
+                      rows="2"
+                      maxlength="500"
+                      placeholder="What do players see?"
+                    ></textarea>
+                  </div>
+                  <div>
+                    <label class="f-label" :for="`answer-${idx}`">Answer</label>
+                    <input
+                      :id="`answer-${idx}`"
+                      v-model="q.answer"
+                      class="f-input"
+                      maxlength="500"
+                      placeholder="Required"
                     />
-                    <div class="img-field">
-                      <input
-                        v-model="q.image"
-                        class="f-input"
-                        placeholder="Image URL (https://…) or upload"
-                      />
-                      <label class="btn-ghost upload-btn" :class="{ disabled: q.uploading }">
-                        <span v-if="q.uploading" class="mini-spin"></span>
-                        <i v-else class="bi bi-upload"></i>
-                        <input
-                          type="file"
-                          accept="image/png,image/jpeg,image/webp,image/gif"
-                          hidden
-                          @change="onFile($event, q)"
-                        />
-                      </label>
-                    </div>
-                    <img v-if="q.image" :src="q.image" class="img-thumb" alt="" />
-                    <input v-model="q.answer" class="f-input" :placeholder="`Answer *`" />
                   </div>
                 </div>
-              </div>
-
-              <p v-if="!isSuperAdmin" class="submit-note">
-                <i class="bi bi-info-circle"></i>
-                Your set will be reviewed before it appears in quizzes.
-              </p>
+              </section>
             </div>
-            <div class="v-modal-foot" style="justify-content: flex-end; gap: 0.5rem">
+            <div class="v-modal-foot set-foot">
+              <span class="foot-note">{{ setHint }}</span>
               <button class="btn-ghost" @click="closeSetModal">Cancel</button>
               <button
                 class="btn-gold"
@@ -293,7 +243,7 @@
                 @click="saveSet"
               >
                 <span v-if="setModal.saving" class="mini-spin"></span>
-                {{ isSuperAdmin ? 'Save' : 'Submit for Review' }}
+                {{ isSuperAdmin ? 'Save' : 'Send for approval' }}
               </button>
             </div>
           </DialogContent>
@@ -347,26 +297,23 @@
 </template>
 
 <script setup>
-import { ref, computed, reactive, onBeforeUnmount, onMounted, nextTick } from 'vue'
+import { ref, computed, reactive, onBeforeUnmount, onMounted } from 'vue'
 import { onBeforeRouteLeave, useRoute } from 'vue-router'
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
 import { db } from '../lib/db'
 import { user, isSuperAdmin } from '../lib/auth'
-import { askConfirm } from '../lib/confirm'
+import { askConfirm, askDiscard } from '../lib/confirm'
 import { closeToast, notify, notifyError, notifyUndo } from '../lib/notify'
-import { uploadImage } from '../lib/storage'
+import { themeIcon } from '../lib/quizTheme'
+import PictureField from '../components/PictureField.vue'
 import { canGenerate, pickQuestions, requestQuestions } from '../lib/generate'
 
 const route = useRoute()
-const tab = ref(route.query.tab === 'quizzes' ? 'quizzes' : 'sets')
+const tab = ref(route.query.tab ?? (isSuperAdmin.value ? 'quizzes' : 'sets'))
 const loading = ref(true)
 const allSets = ref([])
 const quizzes = ref([])
 const setSearch = ref('')
-
-const renamingId = ref(null)
-const renameVal = ref('')
-const renameInput = ref(null)
 
 const SET_COLUMNS = 'id, name, status, created_by, rejection_reason, created_at'
 
@@ -421,7 +368,7 @@ async function toggleAnswers(set) {
 // ── Approval ────────────────────────────────────────────────────
 async function setStatus(set, status, rejection_reason = null) {
   const { error } = await db.from('sets').update({ status, rejection_reason }).eq('id', set.id)
-  if (error) return notifyError(error, 'Could not update the set.')
+  if (error) return notifyError(error, 'Could not update the category.')
   patchSet(set.id, { status, rejection_reason })
   notify(status === 'approved' ? `"${set.name}" approved.` : `"${set.name}" rejected.`)
 }
@@ -446,13 +393,6 @@ async function confirmReject() {
 }
 
 // ── Shared by the lists and windows ─────────────────────────────
-const askDiscard = () =>
-  askConfirm({
-    title: 'Discard your changes?',
-    text: 'What you changed here has not been saved.',
-    action: 'Discard',
-  })
-
 // Clicking a message in the corner should not close the open window.
 function keepOpenForToast(event) {
   if (event.detail.originalEvent.target.closest?.('.toast-msg')) event.preventDefault()
@@ -476,33 +416,9 @@ function removeWithUndo(list, table, row) {
 }
 
 // ── Quizzes ─────────────────────────────────────────────────────
-function startRename(quiz) {
-  renamingId.value = quiz.id
-  renameVal.value = quiz.name
-  nextTick(() => renameInput.value?.[0]?.focus())
-}
-
-async function saveRename(quiz) {
-  const name = renameVal.value.trim()
-  if (!name || name === quiz.name) {
-    renamingId.value = null
-    return
-  }
-  const { data, error } = await db
-    .from('quizzes')
-    .update({ name })
-    .eq('id', quiz.id)
-    .select('name')
-    .single()
-  if (error) return notifyError(error, 'Could not rename the quiz.')
-  const idx = quizzes.value.findIndex((q) => q.id === quiz.id)
-  if (idx !== -1) quizzes.value[idx] = { ...quizzes.value[idx], name: data.name }
-  renamingId.value = null
-}
-
 async function delQuiz(quiz) {
   const title = `Delete quiz "${quiz.name}"?`
-  const text = 'Its question sets are kept.'
+  const text = 'Its categories are kept.'
   if (!(await askConfirm({ title, text, action: 'Delete' }))) return
   removeWithUndo(quizzes, 'quizzes', quiz) // quiz_sets rows are removed by ON DELETE CASCADE
 }
@@ -535,6 +451,15 @@ const canSaveSet = computed(
     !setModal.questions.some((q) => q.uploading)
 )
 
+const setHint = computed(() => {
+  if (setModal.loading || setModal.saving) return ''
+  if (setModal.questions.some((q) => q.uploading)) return 'Uploading the picture…'
+  if (!setModal.name.trim()) return 'Add a category name to save.'
+  const missing = setModal.questions.filter((q) => !q.answer.trim()).length
+  if (missing) return `${missing} ${missing === 1 ? 'answer is' : 'answers are'} still missing.`
+  return isSuperAdmin.value ? '' : 'It appears in quizzes once it is approved.'
+})
+
 // What the window held when it opened, to tell whether something was changed.
 const setContent = () =>
   JSON.stringify([
@@ -562,7 +487,7 @@ async function generateQuestions() {
   const topic = setModal.topic.trim()
   if (!topic || setModal.generating) return
   const hasContent = setModal.questions.some((q) => q.question || q.image || q.answer)
-  const title = 'Replace the questions in this set?'
+  const title = 'Replace the questions in this category?'
   if (hasContent && !(await askConfirm({ title, action: 'Replace' }))) return
 
   const run = ++generateRun
@@ -613,23 +538,9 @@ async function openSetModal(set = null) {
   } catch (e) {
     if (run !== generateRun) return
     setModal.show = false
-    notifyError(e, 'Could not load the set.')
+    notifyError(e, 'Could not load the category.')
   } finally {
     if (run === generateRun) setModal.loading = false
-  }
-}
-
-async function onFile(event, q) {
-  const file = event.target.files[0]
-  event.target.value = ''
-  if (!file) return
-  q.uploading = true
-  try {
-    q.image = await uploadImage(file)
-  } catch (e) {
-    notifyError(e, 'Upload failed.')
-  } finally {
-    q.uploading = false
   }
 }
 
@@ -649,7 +560,7 @@ async function saveSet() {
   })
   if (error) {
     setModal.saving = false
-    return notifyError(error, 'Could not save the set.')
+    return notifyError(error, 'Could not save the category.')
   }
 
   const { data: saved, error: loadErr } = await db
@@ -665,12 +576,12 @@ async function saveSet() {
   const idx = allSets.value.findIndex((s) => s.id === setId)
   if (idx !== -1) allSets.value[idx] = full
   else allSets.value.unshift(full)
-  notify(isSuperAdmin.value ? 'Set saved.' : 'Set submitted for review.')
+  notify(isSuperAdmin.value ? 'Category saved.' : 'Category sent for approval.')
 }
 
 async function delSet(set) {
-  const title = `Delete set "${set.name}"?`
-  const text = 'Its questions are deleted too, and quizzes that use it lose this category.'
+  const title = `Delete category "${set.name}"?`
+  const text = 'Its questions are deleted too, and it disappears from every quiz that uses it.'
   if (!(await askConfirm({ title, text, action: 'Delete' }))) return
   removeWithUndo(allSets, 'sets', set)
 }
@@ -697,7 +608,7 @@ onMounted(async () => {
   }
 
   const [setsRes, quizRes] = await Promise.all([setsQuery, quizQuery])
-  if (setsRes.error) notifyError(setsRes.error, 'Could not load sets.')
+  if (setsRes.error) notifyError(setsRes.error, 'Could not load categories.')
   if (quizRes.error) notifyError(quizRes.error, 'Could not load quizzes.')
 
   allSets.value = (setsRes.data ?? []).map((s) => ({ ...s, open: false, questions: null }))
@@ -722,63 +633,52 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.admin-title {
-  font-family: 'Bebas Neue', sans-serif;
-  font-size: 2.2rem;
-  letter-spacing: 0.08em;
-  color: #fff;
-  margin-bottom: 1.4rem;
+.admin-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 44px;
+  margin-bottom: 1rem;
 }
 
 .tabs {
   display: flex;
-  gap: 0.4rem;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
   border-bottom: 1px solid var(--border);
-  margin-bottom: 1.4rem;
+  overflow-x: auto;
 }
 .tab {
+  flex-shrink: 0;
+  padding: 0.7rem 0;
   background: none;
   border: none;
   border-bottom: 2px solid transparent;
   color: var(--muted);
-  font-size: 0.85rem;
+  font: inherit;
+  font-size: 0.95rem;
   font-weight: 600;
-  padding: 0.5rem 1rem;
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin-bottom: -1px;
-  transition: color 0.15s;
 }
 .tab:hover {
   color: #fff;
 }
 .tab-active {
-  color: var(--gold) !important;
+  color: #fff;
   border-bottom-color: var(--gold);
 }
 .tab-count {
-  background: rgba(255, 255, 255, 0.08);
-  border-radius: 20px;
-  padding: 1px 8px;
-  font-size: 0.7rem;
-}
-.tab-active .tab-count {
-  background: rgba(245, 197, 24, 0.15);
-  color: var(--gold);
+  margin-left: 0.3rem;
+  color: var(--muted);
+  font-weight: 500;
 }
 .count-pending {
-  background: rgba(239, 68, 68, 0.2) !important;
-  color: #f87171 !important;
-}
-
-.section-bar {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  flex-wrap: wrap;
-  margin-bottom: 1rem;
+  padding: 1px 8px;
+  background: var(--red);
+  border-radius: 20px;
+  color: #fff;
+  font-size: 0.8rem;
 }
 .center-spin {
   display: flex;
@@ -786,343 +686,164 @@ onMounted(async () => {
   padding: 3rem;
 }
 
-/* Sets list */
-.sets-list {
-  display: flex;
-  flex-direction: column;
+/* one row per quiz or category */
+.rows {
+  display: grid;
   gap: 0.6rem;
 }
-
-.set-row {
-  background: #0d1230;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 0.85rem 1.1rem;
+.row {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 1rem;
-  transition: border-color 0.15s;
+  padding: 1rem 1.2rem;
+  background: #0f1638;
+  border-radius: 14px;
 }
-.set-row:hover {
-  border-color: rgba(255, 255, 255, 0.12);
+.row-icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: rgba(245, 197, 24, 0.12);
+  border-radius: 12px;
+  color: var(--gold);
+  font-size: 1.3rem;
 }
-
-.set-row-main {
+.row-main {
   flex: 1;
   min-width: 0;
-}
-
-.set-row-info {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin-bottom: 0.5rem;
-}
-.set-row-name {
-  font-weight: 700;
-  color: #fff;
-  font-size: 0.95rem;
-}
-
-.set-row-answers {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-}
-
-.answer-chip {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 2px 8px;
-  font-size: 0.75rem;
-  color: #94a3b8;
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-.chip-pts {
-  color: var(--gold);
-  font-weight: 700;
-  font-size: 0.7rem;
-}
-.chip-img {
-  color: #475569;
-  text-decoration: none;
-  font-size: 0.75rem;
-}
-.chip-img:hover {
-  color: var(--blue);
-}
-
-.set-row-actions {
-  display: flex;
+  display: grid;
+  justify-items: start;
   gap: 0.3rem;
-  flex-shrink: 0;
 }
-
-.status-badge {
-  font-size: 0.68rem;
+.row-name {
+  color: #fff;
+  font-size: 1.05rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  border-radius: 20px;
-  padding: 2px 8px;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
-.status-approved {
-  background: rgba(16, 185, 129, 0.15);
-  color: var(--green);
-  border: 1px solid rgba(16, 185, 129, 0.3);
-}
-.status-pending {
-  background: rgba(245, 197, 24, 0.12);
-  color: var(--gold);
-  border: 1px solid rgba(245, 197, 24, 0.25);
-}
-.status-rejected {
-  background: rgba(239, 68, 68, 0.12);
-  color: #f87171;
-  border: 1px solid rgba(239, 68, 68, 0.25);
-}
-
-.empty-row-full {
-  text-align: center;
+.row-note {
   color: var(--muted);
-  padding: 3rem;
+  font-size: 0.88rem;
 }
-.empty-state {
-  text-align: center;
-  padding: 4rem;
-  color: var(--muted);
+.row-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.5rem;
 }
-.empty-state i {
-  font-size: 2.5rem;
-  display: block;
+.delete:hover {
+  background: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+}
+.approve {
+  background: rgba(34, 197, 94, 0.18);
+  color: #86efac;
+}
+.set-search {
+  max-width: 360px;
   margin-bottom: 1rem;
 }
-
-.btn-approve {
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-  background: rgba(16, 185, 129, 0.15);
-  border: 1px solid rgba(16, 185, 129, 0.3);
-  border-radius: 6px;
-  color: var(--green);
+.status {
+  margin-left: 0.4rem;
+  padding: 2px 10px;
+  border-radius: 20px;
   font-size: 0.78rem;
   font-weight: 600;
-  padding: 0.3rem 0.7rem;
-  cursor: pointer;
-  transition: all 0.15s;
 }
-.btn-approve:hover {
-  background: rgba(16, 185, 129, 0.25);
-}
-
-/* Quizzes table */
-.table-wrap {
-  overflow-x: auto;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-}
-.admin-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.84rem;
-}
-.admin-table th {
-  background: #0d1230;
-  padding: 0.65rem 1rem;
-  text-align: left;
-  font-size: 0.7rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-}
-.admin-table td {
-  padding: 0.6rem 1rem;
-  border-top: 1px solid var(--border);
-  color: #cbd5e1;
-  vertical-align: middle;
-}
-.admin-table tr:hover td {
-  background: rgba(255, 255, 255, 0.025);
-}
-.td-id {
-  color: var(--muted);
-  font-size: 0.8rem;
-}
-.td-date {
-  color: var(--muted);
-  font-size: 0.8rem;
-  white-space: nowrap;
-}
-.td-qcount {
-  color: var(--gold);
-  font-weight: 700;
-  text-align: center;
-}
-.td-actions {
-  display: flex;
-  gap: 0.3rem;
-}
-.qv-name {
-  font-weight: 600;
-  color: #e2e8f0;
-}
-.inline-rename {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-.empty-row {
-  text-align: center;
-  color: var(--muted);
-  padding: 2rem !important;
-}
-.section-note {
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-.link-gold {
-  color: var(--gold);
-  text-decoration: none;
-}
-.link-gold:hover {
-  text-decoration: underline;
-}
-
-/* Set Modal */
-.set-modal {
-  width: min(640px, 95vw);
-}
-
-.questions-slots {
-  display: flex;
-  flex-direction: column;
-  gap: 0.8rem;
-  margin-top: 0.5rem;
-}
-
-.q-slot {
-  display: flex;
-  gap: 0.8rem;
-  align-items: flex-start;
-  padding: 0.75rem;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-}
-
-.q-slot-label {
-  width: 52px;
-  flex-shrink: 0;
-  padding-top: 0.5rem;
-}
-.q-slot-pts {
-  font-family: 'Bebas Neue', sans-serif;
-  font-size: 1.1rem;
+.status-pending {
+  background: rgba(245, 197, 24, 0.15);
   color: var(--gold);
 }
-
-.q-slot-fields {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-.q-slot-fields .f-input {
-  padding: 0.4rem 0.7rem;
-  font-size: 0.84rem;
-}
-
-.submit-note {
-  font-size: 0.8rem;
-  color: var(--muted);
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 0.5rem 0.8rem;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-}
-
-.modal-heading {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: #fff;
-}
-.field {
-  margin-bottom: 0.8rem;
-}
-.f-hint {
-  font-size: 0.75rem;
-  color: var(--muted);
-  font-weight: 400;
-}
-
-.mini-spin {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  border: 2px solid rgba(0, 0, 0, 0.3);
-  border-top-color: #000;
-  border-radius: 50%;
-  animation: spin 0.6s linear infinite;
-  vertical-align: middle;
-  margin-right: 4px;
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.link-btn {
-  background: none;
-  border: none;
-  color: var(--muted);
-  font-size: 0.72rem;
-  cursor: pointer;
-}
-.link-btn:hover {
-  color: #fff;
+.status-rejected {
+  background: rgba(239, 68, 68, 0.18);
+  color: #fca5a5;
 }
 .reject-reason {
-  color: #f87171;
-  font-size: 0.78rem;
-  margin-bottom: 0.4rem;
+  color: #fca5a5;
+  font-size: 0.88rem;
 }
-.reject-reason span {
-  color: var(--muted);
-  margin-left: 0.4rem;
-}
-.img-field {
+.chips {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.4rem;
+  margin-top: 0.2rem;
 }
-.img-field .f-input {
-  flex: 1;
+.chip {
+  padding: 4px 10px;
+  background: rgba(255, 255, 255, 0.07);
+  border-radius: 8px;
+  color: #e2e8f0;
+  font-size: 0.85rem;
 }
-.upload-btn {
-  cursor: pointer;
-  display: inline-flex;
+.chip b {
+  color: var(--gold);
+}
+.chip a {
+  margin-left: 0.2rem;
+  color: #93c5fd;
+}
+.empty-row {
+  padding: 3rem 1rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* category window */
+.modal-heading {
+  color: #fff;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.set-modal {
+  width: min(820px, 95vw);
+}
+.set-form {
+  display: grid;
+  gap: 1.2rem;
+}
+.generate-row {
+  display: flex;
+  gap: 0.6rem;
+}
+.question {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 0.8rem 1.2rem;
+  padding: 1.2rem;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 14px;
+}
+.question-points {
+  grid-column: 1 / -1;
+  color: var(--gold);
+  font-size: 1rem;
+  font-weight: 700;
+}
+.question-fields {
+  display: grid;
+  align-content: start;
+  gap: 0.8rem;
+}
+.question-fields textarea {
+  resize: vertical;
+}
+.set-foot {
   align-items: center;
-  padding: 0 0.8rem;
+  justify-content: flex-end;
 }
-.upload-btn.disabled {
-  pointer-events: none;
-  opacity: 0.6;
+.foot-note {
+  flex: 1;
+  color: var(--muted);
+  font-size: 0.88rem;
 }
-.img-thumb {
-  max-height: 64px;
-  max-width: 120px;
-  object-fit: contain;
-  border-radius: 6px;
-  align-self: flex-start;
+
+@media (max-width: 600px) {
+  .question {
+    grid-template-columns: 1fr;
+  }
+  .row {
+    flex-wrap: wrap;
+  }
 }
 </style>

@@ -150,10 +150,8 @@ onMounted(async () => {
 }
 
 .quiz-card {
-  background: #0d1230;
-  border: 1px solid var(--border);
-  border-top: 3px solid var(--accent);
-  border-radius: 14px;
+  background: #0f1638;
+  border-radius: 16px;
   overflow: hidden;
   color: inherit;
   text-decoration: none;
@@ -167,7 +165,6 @@ onMounted(async () => {
 .quiz-card:hover {
   transform: translateY(-4px);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
-  border-color: var(--accent);
 }
 
 .quiz-card:focus-visible {
@@ -233,8 +230,7 @@ onMounted(async () => {
 }
 
 .card-play {
-  padding: 0.75rem 1.2rem;
-  border-top: 1px solid var(--border);
+  padding: 0.4rem 1.2rem 1.1rem;
   color: var(--accent);
   font-weight: 700;
   font-size: 0.85rem;
@@ -242,8 +238,5 @@ onMounted(async () => {
   align-items: center;
   gap: 0.4rem;
   transition: background 0.15s;
-}
-.quiz-card:hover .card-play {
-  background: rgba(255, 255, 255, 0.03);
 }
 </style>

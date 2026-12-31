@@ -19,3 +19,10 @@ export function answerConfirm(yes) {
   resolveCurrent?.(yes)
   resolveCurrent = null
 }
+
+export const askDiscard = () =>
+  askConfirm({
+    title: 'Discard your changes?',
+    text: 'What you changed here has not been saved.',
+    action: 'Discard',
+  })

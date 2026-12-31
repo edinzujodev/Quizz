@@ -11,7 +11,7 @@
   --red: #ef4444;
   --green: #22c55e;
   --text: #f1f5f9;
-  --muted: #64748b;
+  --muted: #94a3b8;
   --border: rgba(255, 255, 255, 0.07);
   --radius: 10px;
 }
@@ -150,11 +150,11 @@ body {
 .f-input {
   width: 100%;
   background: #0d1230;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
   color: #fff;
-  padding: 0.55rem 0.85rem;
-  font-size: 0.9rem;
+  padding: 0.65rem 0.9rem;
+  font-size: 0.95rem;
   font-family: inherit;
   transition: border-color 0.2s;
   outline: none;
@@ -163,28 +163,86 @@ body {
   border-color: var(--gold);
 }
 .f-input::placeholder {
-  color: #475569;
+  color: #7485a0;
 }
 
 .f-label {
   display: block;
-  font-size: 0.75rem;
+  font-size: 0.88rem;
   font-weight: 600;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  margin-bottom: 0.35rem;
+  color: #cbd5e1;
+  margin-bottom: 0.4rem;
 }
 
 /* ── Buttons (global) ─────────────────────────────────────────── */
+.btn-gold,
+.btn-ghost,
+.btn-soft {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font-family: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.btn-soft {
+  padding: 0.55rem 0.95rem;
+  background: rgba(255, 255, 255, 0.09);
+  border: none;
+  border-radius: 10px;
+  color: #e2e8f0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-soft:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+.btn-soft:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.text-btn {
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+.text-btn:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+:is(a, button):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.page-title {
+  color: #fff;
+  font-size: 1.7rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.mini-spin {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+
 .btn-gold {
   background: var(--gold);
   color: #000;
   border: none;
-  border-radius: 8px;
-  padding: 0.55rem 1.1rem;
+  border-radius: 10px;
+  padding: 0.65rem 1.2rem;
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: 0.92rem;
   cursor: pointer;
   transition:
     opacity 0.15s,
@@ -203,11 +261,11 @@ body {
 
 .btn-ghost {
   background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  color: var(--muted);
-  padding: 0.5rem 0.9rem;
-  font-size: 0.85rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
+  color: #cbd5e1;
+  padding: 0.6rem 1rem;
+  font-size: 0.92rem;
   cursor: pointer;
   transition: all 0.15s;
 }
@@ -228,34 +286,6 @@ body {
 }
 .btn-danger:hover {
   background: #b91c1c;
-}
-
-.btn-danger-soft {
-  background: rgba(239, 68, 68, 0.12);
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  border-radius: 6px;
-  color: #ef4444;
-  padding: 0.3rem 0.6rem;
-  font-size: 0.8rem;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-.btn-danger-soft:hover {
-  background: rgba(239, 68, 68, 0.22);
-}
-
-.btn-primary-soft {
-  background: rgba(59, 130, 246, 0.12);
-  border: 1px solid rgba(59, 130, 246, 0.3);
-  border-radius: 6px;
-  color: #3b82f6;
-  padding: 0.3rem 0.6rem;
-  font-size: 0.8rem;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-.btn-primary-soft:hover {
-  background: rgba(59, 130, 246, 0.22);
 }
 
 /* ── Spinner ─────────────────────────────────────────────────── */

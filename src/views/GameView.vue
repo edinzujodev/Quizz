@@ -111,7 +111,7 @@
       <div v-else-if="notFound" class="board-message">
         <i class="bi bi-question-circle"></i>
         <h2>{{ t.notFound }}</h2>
-        <RouterLink to="/" class="link-gold">{{ t.back }}</RouterLink>
+        <RouterLink to="/" class="btn-soft">{{ t.back }}</RouterLink>
       </div>
       <div v-else-if="loadError" class="board-message">
         <i class="bi bi-exclamation-triangle"></i>
