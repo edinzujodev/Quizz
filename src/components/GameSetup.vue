@@ -1,5 +1,8 @@
 <template>
   <form class="setup" @submit.prevent="$emit('start', { language, names: names.slice(0, count) })">
+    <RouterLink to="/" class="setup-back">
+      <i class="bi bi-arrow-left" aria-hidden="true"></i> {{ t.back }}
+    </RouterLink>
     <div class="setup-quiz">{{ quizName }}</div>
 
     <div class="segments" role="group" :aria-label="t.language">
@@ -84,6 +87,20 @@ function setLanguage(code) {
   border-radius: 22px;
   box-shadow: 0 32px 100px rgba(0, 0, 0, 0.8);
   text-align: center;
+}
+.setup-back {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: fit-content;
+  margin-bottom: 1rem;
+  color: #94a3b8;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.setup-back:hover {
+  color: #fff;
 }
 .setup-quiz {
   font-family: 'Bebas Neue', sans-serif;
